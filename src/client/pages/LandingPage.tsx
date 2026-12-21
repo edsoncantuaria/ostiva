@@ -88,8 +88,18 @@ export function LandingPage({
 
   const activeRoute = ROUTING_SCENARIOS[activeIndex];
   const deptCards = [
-    { name: "Comercial", strategy: "Round-robin", agents: "Camila Rocha, Rafael Nogueira", sla: "15 min" },
-    { name: "Venda", strategy: "Menor carga", agents: "Bruno Tavares, Marina Duarte", sla: "10 min" },
+    {
+      name: "Comercial",
+      strategy: "Round-robin",
+      agents: "Camila Rocha, Rafael Nogueira",
+      sla: "15 min",
+    },
+    {
+      name: "Venda",
+      strategy: "Menor carga",
+      agents: "Bruno Tavares, Marina Duarte",
+      sla: "10 min",
+    },
     { name: "Suporte", strategy: "Round-robin", agents: "Camila Rocha", sla: "20 min" },
   ];
 
@@ -131,7 +141,15 @@ export function LandingPage({
           {/* Central proof: live routing diagram */}
           <div className="routing-board" aria-label={dict.landing.routingLabel}>
             <div className="routing-board-head">
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  flexWrap: "wrap",
+                  minWidth: 0,
+                }}
+              >
                 <span className="badge badge-info">
                   <Clock size={12} />
                   <span>{dict.landing.routingLabel}</span>
@@ -156,8 +174,21 @@ export function LandingPage({
                       className={`route-card stagger-item${isActive ? " route-card--active" : ""}`}
                       style={{ textAlign: "left", cursor: "pointer" }}
                     >
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 600 }}>
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                        }}
+                      >
+                        <span
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 6,
+                            fontWeight: 600,
+                          }}
+                        >
                           <ChannelIcon id={item.channelId} />
                           <span>{item.channelName}</span>
                         </span>
@@ -199,8 +230,21 @@ export function LandingPage({
                       key={dept.name}
                       className={`route-card stagger-item${isTarget ? " route-card--dept-active" : ""}`}
                     >
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 600 }}>
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                        }}
+                      >
+                        <span
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 6,
+                            fontWeight: 600,
+                          }}
+                        >
                           <Users size={14} />
                           <span>{dept.name}</span>
                         </span>
@@ -224,17 +268,28 @@ export function LandingPage({
         {/* Pipeline + SLA proof strip */}
         <section className="landing-split">
           <div className="card">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: 8,
+              }}
+            >
               <h2 style={{ fontSize: 20 }}>{dict.landing.pipelineTitle}</h2>
               <span className="badge badge-neutral">{dict.landing.sampleBadge}</span>
             </div>
-            <p style={{ margin: "6px 0 0", color: "var(--ink-muted)" }}>{dict.landing.pipelineSubtitle}</p>
+            <p style={{ margin: "6px 0 0", color: "var(--ink-muted)" }}>
+              {dict.landing.pipelineSubtitle}
+            </p>
             <div className="sample-pipeline">
               <div className="sample-stage">
                 <span className="routing-col-title">Qualificacao</span>
                 <div className="deal-card">
                   <strong style={{ fontSize: 13 }}>Atlas — 3 filas</strong>
-                  <span style={{ fontSize: 12, color: "var(--ink-muted)" }}>WhatsApp · Comercial</span>
+                  <span style={{ fontSize: 12, color: "var(--ink-muted)" }}>
+                    WhatsApp · Comercial
+                  </span>
                   <span className="mono">R$ 14.800 · 70%</span>
                 </div>
               </div>
@@ -261,31 +316,51 @@ export function LandingPage({
           </div>
 
           <div className="card">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: 8,
+              }}
+            >
               <h2 style={{ fontSize: 20 }}>{dict.landing.reportsTitle}</h2>
               <span className="badge badge-neutral">{dict.landing.sampleBadge}</span>
             </div>
-            <p style={{ margin: "6px 0 0", color: "var(--ink-muted)" }}>{dict.landing.reportsSubtitle}</p>
+            <p style={{ margin: "6px 0 0", color: "var(--ink-muted)" }}>
+              {dict.landing.reportsSubtitle}
+            </p>
             <div className="sample-metrics">
               <div className="metric-box">
-                <span style={{ fontSize: 12, color: "var(--ink-muted)" }}>{dict.landing.metricSla}</span>
+                <span style={{ fontSize: 12, color: "var(--ink-muted)" }}>
+                  {dict.landing.metricSla}
+                </span>
                 <div className="metric-val" style={{ color: "var(--ok)" }}>
                   96,4%
                 </div>
               </div>
               <div className="metric-box">
-                <span style={{ fontSize: 12, color: "var(--ink-muted)" }}>{dict.landing.metricFirstResp}</span>
+                <span style={{ fontSize: 12, color: "var(--ink-muted)" }}>
+                  {dict.landing.metricFirstResp}
+                </span>
                 <div className="metric-val">4,2 min</div>
               </div>
               <div className="metric-box">
-                <span style={{ fontSize: 12, color: "var(--ink-muted)" }}>{dict.landing.metricConversion}</span>
-                <div className="metric-val" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <span style={{ fontSize: 12, color: "var(--ink-muted)" }}>
+                  {dict.landing.metricConversion}
+                </span>
+                <div
+                  className="metric-val"
+                  style={{ display: "flex", alignItems: "center", gap: 6 }}
+                >
                   <span>38,5%</span>
                   <TrendingUp size={18} style={{ color: "var(--primary)" }} />
                 </div>
               </div>
               <div className="metric-box">
-                <span style={{ fontSize: 12, color: "var(--ink-muted)" }}>{dict.landing.metricDeals}</span>
+                <span style={{ fontSize: 12, color: "var(--ink-muted)" }}>
+                  {dict.landing.metricDeals}
+                </span>
                 <div className="metric-val">R$ 64.200</div>
               </div>
             </div>

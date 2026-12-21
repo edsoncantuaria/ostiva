@@ -48,10 +48,42 @@ const insertUser = db.prepare(
   `INSERT INTO users (id, company_id, name, email, password_hash, role, active, created_at)
    VALUES (?, ?, ?, ?, ?, ?, 1, ?)`,
 );
-insertUser.run(adminId, companyId, "Marina Duarte", "marina@atlas.example", hashPassword("ostiva123"), "admin", isoAgo(590));
-insertUser.run(supId, companyId, "Rafael Nogueira", "rafael@atlas.example", hashPassword("ostiva123"), "supervisor", isoAgo(580));
-insertUser.run(agent1Id, companyId, "Camila Rocha", "camila@atlas.example", hashPassword("ostiva123"), "agent", isoAgo(570));
-insertUser.run(agent2Id, companyId, "Bruno Tavares", "bruno@atlas.example", hashPassword("ostiva123"), "agent", isoAgo(560));
+insertUser.run(
+  adminId,
+  companyId,
+  "Marina Duarte",
+  "marina@atlas.example",
+  hashPassword("ostiva123"),
+  "admin",
+  isoAgo(590),
+);
+insertUser.run(
+  supId,
+  companyId,
+  "Rafael Nogueira",
+  "rafael@atlas.example",
+  hashPassword("ostiva123"),
+  "supervisor",
+  isoAgo(580),
+);
+insertUser.run(
+  agent1Id,
+  companyId,
+  "Camila Rocha",
+  "camila@atlas.example",
+  hashPassword("ostiva123"),
+  "agent",
+  isoAgo(570),
+);
+insertUser.run(
+  agent2Id,
+  companyId,
+  "Bruno Tavares",
+  "bruno@atlas.example",
+  hashPassword("ostiva123"),
+  "agent",
+  isoAgo(560),
+);
 
 const depComercial = newId("dep");
 const depVenda = newId("dep");
@@ -81,10 +113,42 @@ const insertCh = db.prepare(
   `INSERT INTO channels (id, company_id, type, name, external_id, default_department_id, active, created_at)
    VALUES (?, ?, ?, ?, ?, ?, 1, ?)`,
 );
-insertCh.run(chWa, companyId, "whatsapp", "WhatsApp Principal", "demo-wa-1001", depComercial, isoAgo(520));
-insertCh.run(chIg, companyId, "instagram", "Instagram @atlas.op", "demo-ig-2001", depVenda, isoAgo(518));
-insertCh.run(chMs, companyId, "messenger", "Messenger Pagina", "demo-ms-3001", depComercial, isoAgo(516));
-insertCh.run(chWeb, companyId, "webchat", "Chat do Site", "atlas-operacoes", depSuporte, isoAgo(514));
+insertCh.run(
+  chWa,
+  companyId,
+  "whatsapp",
+  "WhatsApp Principal",
+  "demo-wa-1001",
+  depComercial,
+  isoAgo(520),
+);
+insertCh.run(
+  chIg,
+  companyId,
+  "instagram",
+  "Instagram @atlas.op",
+  "demo-ig-2001",
+  depVenda,
+  isoAgo(518),
+);
+insertCh.run(
+  chMs,
+  companyId,
+  "messenger",
+  "Messenger Pagina",
+  "demo-ms-3001",
+  depComercial,
+  isoAgo(516),
+);
+insertCh.run(
+  chWeb,
+  companyId,
+  "webchat",
+  "Chat do Site",
+  "atlas-operacoes",
+  depSuporte,
+  isoAgo(514),
+);
 
 const stages = ["Novo contato", "Qualificacao", "Proposta", "Negociacao"];
 const stageIds: string[] = [];
@@ -118,18 +182,48 @@ if (c1.conversationId) {
     `INSERT INTO messages (id, company_id, conversation_id, direction, sender_type, sender_user_id, body, delivery_status, created_at)
      VALUES (?, ?, ?, 'outbound', 'agent', ?, 'Bom dia, Henrique. A integracao leva poucos minutos; qual o volume diario estimado?', 'sent', ?)`,
   ).run(newId("msg"), companyId, c1.conversationId, agent1Id, isoAgo(22));
-  db.prepare(`UPDATE conversations SET first_response_at = ?, tags_json = '["empresa","prioritario"]' WHERE id = ?`).run(
+  db.prepare(
+    `UPDATE conversations SET
+       created_at = ?, first_response_at = ?, sla_due_at = ?,
+       last_message_at = ?, last_message_preview = ?,
+       tags_json = '["empresa","prioritario"]'
+     WHERE id = ?`,
+  ).run(
+    isoAgo(30),
     isoAgo(22),
+    isoAgo(15),
+    isoAgo(22),
+    "Bom dia, Henrique. A integracao leva poucos minutos; qual o volume diario estimado?",
     c1.conversationId,
   );
   db.prepare(
+    `UPDATE messages SET created_at = ? WHERE conversation_id = ? AND direction = 'inbound'`,
+  ).run(isoAgo(30), c1.conversationId);
+  db.prepare(
     `INSERT INTO deals (id, company_id, conversation_id, contact_id, stage_id, title, value_cents, probability, status, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, 'Implantacao Atlas — 3 filas', 1480000, 70, 'open', ?, ?)`,
-  ).run(newId("dl"), companyId, c1.conversationId, c1.contactId!, stageIds[2], isoAgo(20), isoAgo(10));
+  ).run(
+    newId("dl"),
+    companyId,
+    c1.conversationId,
+    c1.contactId!,
+    stageIds[2],
+    isoAgo(20),
+    isoAgo(10),
+  );
   db.prepare(
     `INSERT INTO tasks (id, company_id, conversation_id, contact_id, assigned_user_id, title, notes, due_at, status, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, 'Enviar proposta tecnica atualizada', 'Incluir SLA de 15 min para Comercial', ?, 'open', ?, ?)`,
-  ).run(newId("tsk"), companyId, c1.conversationId, c1.contactId!, agent1Id, new Date(now.getTime() + 4 * 3600_000).toISOString(), isoAgo(15), isoAgo(15));
+  ).run(
+    newId("tsk"),
+    companyId,
+    c1.conversationId,
+    c1.contactId!,
+    agent1Id,
+    new Date(now.getTime() + 4 * 3600_000).toISOString(),
+    isoAgo(15),
+    isoAgo(15),
+  );
 }
 
 const c2 = ingestInboundEvent(
@@ -149,12 +243,40 @@ const c2 = ingestInboundEvent(
 
 if (c2.conversationId) {
   db.prepare(
+    `INSERT INTO messages (id, company_id, conversation_id, direction, sender_type, sender_user_id, body, delivery_status, created_at)
+     VALUES (?, ?, ?, 'outbound', 'agent', ?, 'Funciona assim: cada departamento recebe com capacidade propria e o card nasce no funil.', 'sent', ?)`,
+  ).run(newId("msg"), companyId, c2.conversationId, agent2Id, isoAgo(29));
+  db.prepare(
+    `UPDATE conversations SET created_at = ?, first_response_at = ?, sla_due_at = ?,
+       last_message_at = ?, last_message_preview = ?
+     WHERE id = ?`,
+  ).run(
+    isoAgo(35),
+    isoAgo(29),
+    isoAgo(25),
+    isoAgo(29),
+    "Funciona assim: cada departamento recebe com capacidade propria e o card nasce no funil.",
+    c2.conversationId,
+  );
+  db.prepare(
+    `UPDATE messages SET created_at = ? WHERE conversation_id = ? AND direction = 'inbound'`,
+  ).run(isoAgo(35), c2.conversationId);
+  db.prepare(
     `INSERT INTO deals (id, company_id, conversation_id, contact_id, stage_id, title, value_cents, probability, status, closed_at, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, 'Expansao 2 departamentos de venda', 890000, 100, 'won', ?, ?, ?)`,
-  ).run(newId("dl"), companyId, c2.conversationId, c2.contactId!, stageIds[3], isoAgo(5), isoAgo(40), isoAgo(5));
+  ).run(
+    newId("dl"),
+    companyId,
+    c2.conversationId,
+    c2.contactId!,
+    stageIds[3],
+    isoAgo(5),
+    isoAgo(40),
+    isoAgo(5),
+  );
 }
 
-ingestInboundEvent(
+const c3 = ingestInboundEvent(
   db,
   companyId,
   { id: chMs, type: "messenger", default_department_id: depComercial },
@@ -168,7 +290,29 @@ ingestInboundEvent(
   },
 );
 
-ingestInboundEvent(
+if (c3.conversationId) {
+  db.prepare(
+    `INSERT INTO messages (id, company_id, conversation_id, direction, sender_type, sender_user_id, body, delivery_status, created_at)
+     VALUES (?, ?, ?, 'outbound', 'agent', ?, 'Sim: relatorios exportam CSV com formulas neutralizadas e backup JSON completo.', 'sent', ?)`,
+  ).run(newId("msg"), companyId, c3.conversationId, supId, isoAgo(15));
+  db.prepare(
+    `UPDATE conversations SET created_at = ?, first_response_at = ?, sla_due_at = ?,
+       last_message_at = ?, last_message_preview = ?
+     WHERE id = ?`,
+  ).run(
+    isoAgo(40),
+    isoAgo(15),
+    isoAgo(25),
+    isoAgo(15),
+    "Sim: relatorios exportam CSV com formulas neutralizadas e backup JSON completo.",
+    c3.conversationId,
+  );
+  db.prepare(
+    `UPDATE messages SET created_at = ? WHERE conversation_id = ? AND direction = 'inbound'`,
+  ).run(isoAgo(40), c3.conversationId);
+}
+
+const c4 = ingestInboundEvent(
   db,
   companyId,
   { id: chWeb, type: "webchat", default_department_id: depSuporte },
@@ -182,6 +326,28 @@ ingestInboundEvent(
     body: "Preciso ajustar o horario de SLA do departamento de suporte.",
   },
 );
+
+if (c4.conversationId) {
+  db.prepare(
+    `INSERT INTO messages (id, company_id, conversation_id, direction, sender_type, sender_user_id, body, delivery_status, created_at)
+     VALUES (?, ?, ?, 'outbound', 'agent', ?, 'Claro. O ajuste fica em Canais > departamento de suporte; aplicamos a partir da proxima conversa.', 'sent', ?)`,
+  ).run(newId("msg"), companyId, c4.conversationId, agent1Id, isoAgo(8));
+  db.prepare(
+    `UPDATE conversations SET created_at = ?, first_response_at = ?, sla_due_at = ?,
+       last_message_at = ?, last_message_preview = ?
+     WHERE id = ?`,
+  ).run(
+    isoAgo(12),
+    isoAgo(8),
+    new Date(now.getTime() + 8 * 60_000).toISOString(),
+    isoAgo(8),
+    "Claro. O ajuste fica em Canais > departamento de suporte; aplicamos a partir da proxima conversa.",
+    c4.conversationId,
+  );
+  db.prepare(
+    `UPDATE messages SET created_at = ? WHERE conversation_id = ? AND direction = 'inbound'`,
+  ).run(isoAgo(12), c4.conversationId);
+}
 
 db.prepare(
   `INSERT INTO canned_responses (id, company_id, shortcut, title, body, department_id, created_at)
