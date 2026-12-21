@@ -84,7 +84,13 @@ export function AuthPage({
         <form
           onSubmit={handleSubmit}
           className="card"
-          style={{ width: "100%", maxWidth: 420, display: "flex", flexDirection: "column", gap: 14 }}
+          style={{
+            width: "100%",
+            maxWidth: 420,
+            display: "flex",
+            flexDirection: "column",
+            gap: 14,
+          }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <BrandMark />

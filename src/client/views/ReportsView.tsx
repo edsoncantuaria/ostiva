@@ -40,7 +40,15 @@ export function ReportsView({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: 10,
+          flexWrap: "wrap",
+        }}
+      >
         <h1 style={{ fontSize: 20 }}>{dict.reports.title}</h1>
         <div style={{ display: "flex", gap: 8 }}>
           <Button
@@ -76,7 +84,9 @@ export function ReportsView({
         }}
       >
         <div className="card">
-          <div style={{ fontSize: 12, color: "var(--ink-muted)" }}>{dict.reports.conversionRate}</div>
+          <div style={{ fontSize: 12, color: "var(--ink-muted)" }}>
+            {dict.reports.conversionRate}
+          </div>
           <div className="metric-val">{summary.pipeline.conversionRate}%</div>
         </div>
         <div className="card">
@@ -92,16 +102,30 @@ export function ReportsView({
           </div>
         </div>
         <div className="card">
-          <div style={{ fontSize: 12, color: "var(--ink-muted)" }}>{dict.reports.slaCompliance}</div>
+          <div style={{ fontSize: 12, color: "var(--ink-muted)" }}>
+            {dict.reports.slaCompliance}
+          </div>
           <div className="metric-val" style={{ color: "var(--ok)" }}>
             {summary.service.slaRate}%
           </div>
         </div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 14 }}>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
+          gap: 14,
+        }}
+      >
         <div className="table-wrap">
-          <div style={{ padding: "12px 14px", borderBottom: "1px solid var(--border)", fontWeight: 600 }}>
+          <div
+            style={{
+              padding: "12px 14px",
+              borderBottom: "1px solid var(--border)",
+              fontWeight: 600,
+            }}
+          >
             {dict.reports.byChannel}
           </div>
           <table className="table">
@@ -129,7 +153,13 @@ export function ReportsView({
         </div>
 
         <div className="table-wrap">
-          <div style={{ padding: "12px 14px", borderBottom: "1px solid var(--border)", fontWeight: 600 }}>
+          <div
+            style={{
+              padding: "12px 14px",
+              borderBottom: "1px solid var(--border)",
+              fontWeight: 600,
+            }}
+          >
             {dict.reports.byDepartment}
           </div>
           <table className="table">

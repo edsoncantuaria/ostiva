@@ -206,7 +206,9 @@ export function ingestInboundEvent(
   if (event.messageExternalId) {
     const existingMsg = db
       .prepare(`SELECT id, conversation_id FROM messages WHERE company_id = ? AND external_id = ?`)
-      .get(companyId, event.messageExternalId) as { id: string; conversation_id: string } | undefined;
+      .get(companyId, event.messageExternalId) as
+      | { id: string; conversation_id: string }
+      | undefined;
     if (existingMsg) {
       return {
         ok: true,

@@ -155,9 +155,12 @@ export function createApp(options: CreateAppOptions = {}) {
     const userId = newId("usr");
     const slug = uniqueCompanySlug(db, companyName);
 
-    db.prepare(
-      `INSERT INTO companies (id, name, slug, created_at) VALUES (?, ?, ?, ?)`,
-    ).run(companyId, companyName, slug, now);
+    db.prepare(`INSERT INTO companies (id, name, slug, created_at) VALUES (?, ?, ?, ?)`).run(
+      companyId,
+      companyName,
+      slug,
+      now,
+    );
 
     db.prepare(
       `INSERT INTO users (id, company_id, name, email, password_hash, role, active, created_at)
@@ -319,7 +322,11 @@ export function createApp(options: CreateAppOptions = {}) {
         | undefined;
 
       if (!channel) {
-        results.push({ skipped: true, reason: "channel_not_found", externalId: ev.channelExternalId });
+        results.push({
+          skipped: true,
+          reason: "channel_not_found",
+          externalId: ev.channelExternalId,
+        });
         continue;
       }
 
@@ -331,7 +338,14 @@ export function createApp(options: CreateAppOptions = {}) {
 
       // Optional AI handoff / auto-reply
       if (!ingested.duplicate && ingested.conversationId) {
-        await maybeRunAiForInbound(db, aiProvider, outboundProvider, channel.company_id, ingested.conversationId, ev.body);
+        await maybeRunAiForInbound(
+          db,
+          aiProvider,
+          outboundProvider,
+          channel.company_id,
+          ingested.conversationId,
+          ev.body,
+        );
       }
 
       results.push({
@@ -353,7 +367,9 @@ export function createApp(options: CreateAppOptions = {}) {
     const slug = c.req.param("slug");
     const company = db
       .prepare(`SELECT id, name, slug, avatar_url FROM companies WHERE slug = ?`)
-      .get(slug) as { id: string; name: string; slug: string; avatar_url: string | null } | undefined;
+      .get(slug) as
+      | { id: string; name: string; slug: string; avatar_url: string | null }
+      | undefined;
     if (!company) return c.json({ error: "Empresa nao encontrada" }, 404);
 
     const channel = db
@@ -373,9 +389,9 @@ export function createApp(options: CreateAppOptions = {}) {
 
   app.post("/api/public/webchat/:slug/messages", async (c) => {
     const slug = c.req.param("slug");
-    const company = db
-      .prepare(`SELECT id, name FROM companies WHERE slug = ?`)
-      .get(slug) as { id: string; name: string } | undefined;
+    const company = db.prepare(`SELECT id, name FROM companies WHERE slug = ?`).get(slug) as
+      | { id: string; name: string }
+      | undefined;
     if (!company) return c.json({ error: "Empresa nao encontrada" }, 404);
 
     const channel = db
@@ -602,13 +618,13 @@ export function createApp(options: CreateAppOptions = {}) {
       maxConversationsMonth?: number;
     };
 
-    const current = db.prepare(`SELECT * FROM companies WHERE id = ?`).get(auth.companyId) as Record<
-      string,
-      unknown
-    >;
+    const current = db
+      .prepare(`SELECT * FROM companies WHERE id = ?`)
+      .get(auth.companyId) as Record<string, unknown>;
 
     const nextName = body.name?.trim() || String(current.name);
-    const nextAvatar = body.avatarUrl !== undefined ? body.avatarUrl : (current.avatar_url as string | null);
+    const nextAvatar =
+      body.avatarUrl !== undefined ? body.avatarUrl : (current.avatar_url as string | null);
     const nextAiEnabled =
       body.aiEnabled !== undefined ? (body.aiEnabled ? 1 : 0) : Number(current.ai_enabled);
     const nextKeywords =
@@ -646,10 +662,9 @@ export function createApp(options: CreateAppOptions = {}) {
       auth.companyId,
     );
 
-    const updated = db.prepare(`SELECT * FROM companies WHERE id = ?`).get(auth.companyId) as Record<
-      string,
-      unknown
-    >;
+    const updated = db
+      .prepare(`SELECT * FROM companies WHERE id = ?`)
+      .get(auth.companyId) as Record<string, unknown>;
     return c.json({ company: mapCompanyRow(updated) });
   });
 
@@ -752,12 +767,7 @@ export function createApp(options: CreateAppOptions = {}) {
       if (file.size > 2 * 1024 * 1024) {
         return c.json({ error: "Imagem excede o limite de 2 MB" }, 400);
       }
-      ext =
-        file.type === "image/jpeg"
-          ? ".jpg"
-          : file.type === "image/webp"
-            ? ".webp"
-            : ".png";
+      ext = file.type === "image/jpeg" ? ".jpg" : file.type === "image/webp" ? ".webp" : ".png";
       buffer = Buffer.from(await file.arrayBuffer());
     } else {
       const body = (await c.req.json().catch(() => ({}))) as { dataUrl?: string };
@@ -838,7 +848,16 @@ export function createApp(options: CreateAppOptions = {}) {
     db.prepare(
       `INSERT INTO users (id, company_id, name, email, password_hash, role, active, avatar_url, created_at)
        VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)`,
-    ).run(id, auth.companyId, name, email, hashPassword(password), role, body.avatarUrl || null, now);
+    ).run(
+      id,
+      auth.companyId,
+      name,
+      email,
+      hashPassword(password),
+      role,
+      body.avatarUrl || null,
+      now,
+    );
 
     const row = db
       .prepare(
@@ -874,7 +893,8 @@ export function createApp(options: CreateAppOptions = {}) {
     const nextAvatar =
       body.avatarUrl !== undefined ? body.avatarUrl : (existing.avatar_url as string | null);
     const nextRole =
-      auth.role === "admin" && (body.role === "admin" || body.role === "supervisor" || body.role === "agent")
+      auth.role === "admin" &&
+      (body.role === "admin" || body.role === "supervisor" || body.role === "agent")
         ? body.role
         : (existing.role as UserRole);
     const nextActive =
@@ -1153,8 +1173,7 @@ export function createApp(options: CreateAppOptions = {}) {
       return c.json({ error: "Tipo de canal invalido" }, 400);
     }
     const name = (body.name || "").trim();
-    const externalId =
-      (body.externalId || "").trim() || (body.type === "webchat" ? comp.slug : "");
+    const externalId = (body.externalId || "").trim() || (body.type === "webchat" ? comp.slug : "");
     if (!name || !externalId) {
       return c.json({ error: "Nome e identificador externo do canal sao obrigatorios" }, 400);
     }
@@ -1332,7 +1351,10 @@ export function createApp(options: CreateAppOptions = {}) {
       now,
     );
 
-    const row = db.prepare(`SELECT * FROM contacts WHERE id = ?`).get(id) as Record<string, unknown>;
+    const row = db.prepare(`SELECT * FROM contacts WHERE id = ?`).get(id) as Record<
+      string,
+      unknown
+    >;
     return c.json({ contact: mapContactRow(row, []) }, 201);
   });
 
@@ -1457,22 +1479,21 @@ export function createApp(options: CreateAppOptions = {}) {
     if (!source || !target) return c.json({ error: "Contato nao encontrado" }, 404);
 
     const mergedTags = Array.from(
-      new Set([...parseJsonArray<string>(target.tags_json), ...parseJsonArray<string>(source.tags_json)]),
+      new Set([
+        ...parseJsonArray<string>(target.tags_json),
+        ...parseJsonArray<string>(source.tags_json),
+      ]),
     );
     const mergedNotes = [String(target.notes || ""), String(source.notes || "")]
       .filter(Boolean)
       .join("\n---\n");
 
-    db.prepare(`UPDATE contact_identities SET contact_id = ? WHERE contact_id = ? AND company_id = ?`).run(
-      targetContactId,
-      sourceContactId,
-      auth.companyId,
-    );
-    db.prepare(`UPDATE conversations SET contact_id = ? WHERE contact_id = ? AND company_id = ?`).run(
-      targetContactId,
-      sourceContactId,
-      auth.companyId,
-    );
+    db.prepare(
+      `UPDATE contact_identities SET contact_id = ? WHERE contact_id = ? AND company_id = ?`,
+    ).run(targetContactId, sourceContactId, auth.companyId);
+    db.prepare(
+      `UPDATE conversations SET contact_id = ? WHERE contact_id = ? AND company_id = ?`,
+    ).run(targetContactId, sourceContactId, auth.companyId);
     db.prepare(`UPDATE deals SET contact_id = ? WHERE contact_id = ? AND company_id = ?`).run(
       targetContactId,
       sourceContactId,
@@ -1507,10 +1528,9 @@ export function createApp(options: CreateAppOptions = {}) {
       auth.companyId,
     );
 
-    const updated = db.prepare(`SELECT * FROM contacts WHERE id = ?`).get(targetContactId) as Record<
-      string,
-      unknown
-    >;
+    const updated = db
+      .prepare(`SELECT * FROM contacts WHERE id = ?`)
+      .get(targetContactId) as Record<string, unknown>;
     const identities = db
       .prepare(`SELECT * FROM contact_identities WHERE contact_id = ?`)
       .all(targetContactId) as Array<Record<string, unknown>>;
@@ -1549,11 +1569,16 @@ export function createApp(options: CreateAppOptions = {}) {
       if (departmentId && conv.departmentId !== departmentId) return false;
       if (status && conv.status !== status) return false;
       if (assignedUserId === "unassigned" && conv.assignedUserId !== null) return false;
-      if (assignedUserId && assignedUserId !== "unassigned" && conv.assignedUserId !== assignedUserId)
+      if (
+        assignedUserId &&
+        assignedUserId !== "unassigned" &&
+        conv.assignedUserId !== assignedUserId
+      )
         return false;
       if (tag && !conv.tags.some((t) => t.toLowerCase() === tag)) return false;
       if (q) {
-        const hay = `${conv.contactName} ${conv.lastMessagePreview} ${conv.departmentName || ""} ${conv.tags.join(" ")}`.toLowerCase();
+        const hay =
+          `${conv.contactName} ${conv.lastMessagePreview} ${conv.departmentName || ""} ${conv.tags.join(" ")}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -1847,9 +1872,11 @@ export function createApp(options: CreateAppOptions = {}) {
 
     const targetUserName = targetUserId
       ? (
-          db.prepare(`SELECT name FROM users WHERE id = ?`).get(targetUserId) as {
-            name: string;
-          } | undefined
+          db.prepare(`SELECT name FROM users WHERE id = ?`).get(targetUserId) as
+            | {
+                name: string;
+              }
+            | undefined
         )?.name || null
       : null;
 
@@ -1910,7 +1937,14 @@ export function createApp(options: CreateAppOptions = {}) {
     db.prepare(
       `INSERT INTO messages (id, company_id, conversation_id, direction, sender_type, sender_user_id, body, delivery_status, created_at)
        VALUES (?, ?, ?, 'system', 'system', ?, ?, 'sent', ?)`,
-    ).run(newId("msg"), auth.companyId, id, auth.userId, `${auth.userName} assumiu o atendimento`, new Date().toISOString());
+    ).run(
+      newId("msg"),
+      auth.companyId,
+      id,
+      auth.userId,
+      `${auth.userName} assumiu o atendimento`,
+      new Date().toISOString(),
+    );
     return c.json({ ok: true, assignedUserId: auth.userId });
   });
 
@@ -1924,7 +1958,14 @@ export function createApp(options: CreateAppOptions = {}) {
     db.prepare(
       `INSERT INTO messages (id, company_id, conversation_id, direction, sender_type, sender_user_id, body, delivery_status, created_at)
        VALUES (?, ?, ?, 'system', 'system', ?, ?, 'sent', ?)`,
-    ).run(newId("msg"), auth.companyId, id, auth.userId, `${auth.userName} devolveu a conversa para a fila`, new Date().toISOString());
+    ).run(
+      newId("msg"),
+      auth.companyId,
+      id,
+      auth.userId,
+      `${auth.userName} devolveu a conversa para a fila`,
+      new Date().toISOString(),
+    );
     return c.json({ ok: true });
   });
 
@@ -2101,7 +2142,9 @@ export function createApp(options: CreateAppOptions = {}) {
     if (!name) return c.json({ error: "Nome da etapa obrigatorio" }, 400);
     const maxPos = (
       db
-        .prepare(`SELECT COALESCE(MAX(position), -1) AS mp FROM pipeline_stages WHERE company_id = ?`)
+        .prepare(
+          `SELECT COALESCE(MAX(position), -1) AS mp FROM pipeline_stages WHERE company_id = ?`,
+        )
         .get(auth.companyId) as { mp: number }
     ).mp;
     const id = newId("stg");
@@ -2430,7 +2473,17 @@ export function createApp(options: CreateAppOptions = {}) {
       `UPDATE tasks
        SET title = ?, notes = ?, due_at = ?, status = ?, assigned_user_id = ?, completed_at = ?, updated_at = ?
        WHERE id = ? AND company_id = ?`,
-    ).run(nextTitle, nextNotes, nextDue, nextStatus, nextAssignee, nextCompleted, now, id, auth.companyId);
+    ).run(
+      nextTitle,
+      nextNotes,
+      nextDue,
+      nextStatus,
+      nextAssignee,
+      nextCompleted,
+      now,
+      id,
+      auth.companyId,
+    );
 
     const row = db
       .prepare(

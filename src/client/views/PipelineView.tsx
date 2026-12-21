@@ -116,7 +116,15 @@ export function PipelineView({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: 10,
+          flexWrap: "wrap",
+        }}
+      >
         <h1 style={{ fontSize: 20 }}>{dict.pipeline.title}</h1>
         <div style={{ display: "flex", gap: 8 }}>
           <Button variant="secondary" size="sm" onClick={() => setNewStageOpen(true)}>
@@ -153,7 +161,9 @@ export function PipelineView({
                 }
               }}
             >
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div
+                style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}
+              >
                 <strong style={{ fontSize: 13 }}>{st.name}</strong>
                 <span className="mono" style={{ color: "var(--ink-muted)" }}>
                   {stageDeals.length}
@@ -198,8 +208,16 @@ export function PipelineView({
                         ]}
                       />
                     </div>
-                    <div style={{ fontSize: 12, color: "var(--ink-muted)" }}>{deal.contactName}</div>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <div style={{ fontSize: 12, color: "var(--ink-muted)" }}>
+                      {deal.contactName}
+                    </div>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                      }}
+                    >
                       <span className="mono" style={{ fontWeight: 600 }}>
                         {formatCurrency(deal.valueCents, locale)} · {deal.probability}%
                       </span>
@@ -308,7 +326,11 @@ export function PipelineView({
         }
       >
         <Field label={dict.pipeline.stageName}>
-          <input className="input" value={stageName} onChange={(e) => setStageName(e.target.value)} />
+          <input
+            className="input"
+            value={stageName}
+            onChange={(e) => setStageName(e.target.value)}
+          />
         </Field>
       </Modal>
 

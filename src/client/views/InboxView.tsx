@@ -419,9 +419,7 @@ export function InboxView({
         </div>
       )}
 
-      <div
-        className={`inbox-layout${showContext && detail ? " inbox-layout--with-context" : ""}`}
-      >
+      <div className={`inbox-layout${showContext && detail ? " inbox-layout--with-context" : ""}`}>
         {/* Zone 1: Conversation List */}
         <section
           className={`inbox-list-pane${selectedId ? " inbox-list-pane--mobile-hidden" : ""}`}
@@ -600,7 +598,9 @@ export function InboxView({
                   <Avatar name={detail.contact.name} url={detail.contact.avatarUrl} size={34} />
                   <div>
                     <div style={{ fontWeight: 600, fontSize: 15 }}>{detail.contact.name}</div>
-                    <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+                    <div
+                      style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}
+                    >
                       <ChannelBadge type={detail.conversation.channelType} />
                       <span style={{ fontSize: 12, color: "var(--ink-muted)" }}>
                         {detail.conversation.departmentName || "—"} ·{" "}
@@ -711,7 +711,9 @@ export function InboxView({
                           gap: 6,
                         }}
                       >
-                        {m.senderName && m.direction === "outbound" && <span>{m.senderName} ·</span>}
+                        {m.senderName && m.direction === "outbound" && (
+                          <span>{m.senderName} ·</span>
+                        )}
                         <span>{formatDateTime(m.createdAt, locale)}</span>
                         {m.deliveryStatus === "failed" && (
                           <span
@@ -764,7 +766,8 @@ export function InboxView({
                           }))}
                           onChange={(cid) => {
                             const found = canned.find((c) => c.id === cid);
-                            if (found) setDraft((prev) => (prev ? `${prev} ${found.body}` : found.body));
+                            if (found)
+                              setDraft((prev) => (prev ? `${prev} ${found.body}` : found.body));
                           }}
                         />
                       </div>
@@ -874,7 +877,9 @@ export function InboxView({
                 ) : (
                   detail.deals.map((dl) => (
                     <div key={dl.id} className="deal-card">
-                      <div style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 600 }}>
+                      <div
+                        style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 600 }}
+                      >
                         <Briefcase size={13} />
                         <span>{dl.title}</span>
                       </div>
@@ -908,7 +913,9 @@ export function InboxView({
                 ) : (
                   detail.tasks.map((tk) => (
                     <div key={tk.id} className="deal-card">
-                      <div style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 500 }}>
+                      <div
+                        style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 500 }}
+                      >
                         <Zap size={13} />
                         <span>{tk.title}</span>
                       </div>
@@ -986,10 +993,18 @@ export function InboxView({
         }
       >
         <Field label={dict.pipeline.dealTitle}>
-          <input className="input" value={dealTitle} onChange={(e) => setDealTitle(e.target.value)} />
+          <input
+            className="input"
+            value={dealTitle}
+            onChange={(e) => setDealTitle(e.target.value)}
+          />
         </Field>
         <Field label={dict.pipeline.value}>
-          <input className="input" value={dealValue} onChange={(e) => setDealValue(e.target.value)} />
+          <input
+            className="input"
+            value={dealValue}
+            onChange={(e) => setDealValue(e.target.value)}
+          />
         </Field>
         <Field label={dict.pipeline.stageName}>
           <CustomSelect
@@ -1017,7 +1032,11 @@ export function InboxView({
         }
       >
         <Field label={dict.tasks.newTask}>
-          <input className="input" value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} />
+          <input
+            className="input"
+            value={taskTitle}
+            onChange={(e) => setTaskTitle(e.target.value)}
+          />
         </Field>
         <Field label={dict.tasks.dueDate}>
           <CustomDatePicker value={taskDue} onChange={setTaskDue} locale={locale} />

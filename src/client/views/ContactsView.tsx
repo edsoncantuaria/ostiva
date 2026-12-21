@@ -3,14 +3,7 @@ import { GitMerge, Plus } from "lucide-react";
 import type { Contact } from "@shared/types";
 import { apiFetch, ApiError } from "../api";
 import type { Dictionary } from "../i18n";
-import {
-  Avatar,
-  Button,
-  CustomSelect,
-  Field,
-  FileUploadButton,
-  Modal,
-} from "../components/ui";
+import { Avatar, Button, CustomSelect, Field, FileUploadButton, Modal } from "../components/ui";
 import { ChannelBadge } from "./InboxView";
 
 export function ContactsView({
@@ -114,7 +107,15 @@ export function ContactsView({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: 10,
+          flexWrap: "wrap",
+        }}
+      >
         <h1 style={{ fontSize: 20 }}>{dict.contacts.title}</h1>
         <div style={{ display: "flex", gap: 8 }}>
           {contacts.length >= 2 && (
@@ -171,9 +172,7 @@ export function ContactsView({
                     <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
                       {c.identities.length === 0
                         ? "—"
-                        : c.identities.map((i) => (
-                            <ChannelBadge key={i.id} type={i.channelType} />
-                          ))}
+                        : c.identities.map((i) => <ChannelBadge key={i.id} type={i.channelType} />)}
                     </div>
                   </td>
                   <td>

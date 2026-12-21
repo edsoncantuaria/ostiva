@@ -49,10 +49,7 @@ export function verifyMetaSignature(
   if (!appSecret || !signatureHeader) return false;
   if (!signatureHeader.startsWith("sha256=")) return false;
   const providedHex = signatureHeader.slice("sha256=".length);
-  const expectedHex = crypto
-    .createHmac("sha256", appSecret)
-    .update(rawBody, "utf8")
-    .digest("hex");
+  const expectedHex = crypto.createHmac("sha256", appSecret).update(rawBody, "utf8").digest("hex");
   const a = Buffer.from(providedHex, "hex");
   const b = Buffer.from(expectedHex, "hex");
   if (a.length !== b.length || a.length === 0) return false;

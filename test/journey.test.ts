@@ -400,8 +400,9 @@ describe("Ostiva full API journey (fresh tenant, real persistence)", () => {
     // Verify contact has 2 unified identities (WhatsApp + Instagram)
     const contactDetail = await apiJson(`/api/contacts/${unifiedContactId}`, { cookie: cookieA });
     expect(contactDetail.status).toBe(200);
-    const identities = (contactDetail.json!.contact as { identities: Array<{ channelType: string }> })
-      .identities;
+    const identities = (
+      contactDetail.json!.contact as { identities: Array<{ channelType: string }> }
+    ).identities;
     expect(identities.map((i) => i.channelType).sort()).toEqual(["instagram", "whatsapp"]);
 
     // 10. Agent replies via outbound provider (stubbed in test)
@@ -458,9 +459,9 @@ describe("Ostiva full API journey (fresh tenant, real persistence)", () => {
     const msgs = convDetail.json!.messages as Array<{ direction: string; body: string }>;
     // Ensure replay did not duplicate inbound
     expect(msgs.filter((m) => m.direction === "inbound").length).toBe(1);
-    expect(msgs.some((m) => m.direction === "system" && m.body.includes("Fechamento comercial"))).toBe(
-      true,
-    );
+    expect(
+      msgs.some((m) => m.direction === "system" && m.body.includes("Fechamento comercial")),
+    ).toBe(true);
 
     // 13. Pipeline deal linked to conversation: advance stage, value, probability and close won
     const stagesRes = await apiJson("/api/pipeline/stages", { cookie: cookieA });

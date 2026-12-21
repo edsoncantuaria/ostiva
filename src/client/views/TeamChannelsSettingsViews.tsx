@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, CheckCircle2, Copy, ExternalLink, Plus, Trash2, XCircle } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Copy,
+  ExternalLink,
+  Plus,
+  Trash2,
+  XCircle,
+} from "lucide-react";
 import type {
   CannedResponse,
   Channel,
@@ -138,7 +146,15 @@ export function TeamView({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: 10,
+          flexWrap: "wrap",
+        }}
+      >
         <h1 style={{ fontSize: 20 }}>{dict.team.title}</h1>
         {tab === "departments" && isAdmin && (
           <Button
@@ -155,7 +171,12 @@ export function TeamView({
           </Button>
         )}
         {tab === "users" && isAdmin && (
-          <Button variant="primary" size="sm" onClick={() => setUserModal(true)} data-testid="team-new-user-btn">
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => setUserModal(true)}
+            data-testid="team-new-user-btn"
+          >
             <Plus size={14} />
             <span>{dict.team.newUser}</span>
           </Button>
@@ -324,7 +345,11 @@ export function TeamView({
           </>
         }
       >
-        <FileUploadButton label={dict.common.uploadPhoto} currentUrl={uAvatar} onUploaded={setUAvatar} />
+        <FileUploadButton
+          label={dict.common.uploadPhoto}
+          currentUrl={uAvatar}
+          onUploaded={setUAvatar}
+        />
         <Field label={dict.auth.fullName}>
           <input className="input" value={uName} onChange={(e) => setUName(e.target.value)} />
         </Field>
@@ -332,7 +357,12 @@ export function TeamView({
           <input className="input" value={uEmail} onChange={(e) => setUEmail(e.target.value)} />
         </Field>
         <Field label={dict.auth.password}>
-          <input type="password" className="input" value={uPass} onChange={(e) => setUPass(e.target.value)} />
+          <input
+            type="password"
+            className="input"
+            value={uPass}
+            onChange={(e) => setUPass(e.target.value)}
+          />
         </Field>
         <Field label="Papel">
           <CustomSelect
@@ -425,7 +455,11 @@ export function TeamView({
         }
       >
         <Field label={dict.team.shortcut}>
-          <input className="input" value={cShortcut} onChange={(e) => setCShortcut(e.target.value)} />
+          <input
+            className="input"
+            value={cShortcut}
+            onChange={(e) => setCShortcut(e.target.value)}
+          />
         </Field>
         <Field label="Titulo">
           <input className="input" value={cTitle} onChange={(e) => setCTitle(e.target.value)} />
@@ -501,7 +535,15 @@ export function ChannelsView({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: 10,
+          flexWrap: "wrap",
+        }}
+      >
         <h1 style={{ fontSize: 20 }}>{dict.channels.title}</h1>
         {isAdmin && (
           <Button
@@ -580,10 +622,19 @@ export function ChannelsView({
         </table>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 14 }}>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+          gap: 14,
+        }}
+      >
         <div className="card" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <strong style={{ fontSize: 14 }}>{dict.channels.webhookEndpoint}</strong>
-          <div className="mono" style={{ background: "var(--surface-subtle)", padding: 10, borderRadius: 6 }}>
+          <div
+            className="mono"
+            style={{ background: "var(--surface-subtle)", padding: 10, borderRadius: 6 }}
+          >
             {origin}/webhooks/meta
           </div>
         </div>
@@ -595,7 +646,15 @@ export function ChannelsView({
               <span>Abrir</span>
             </Button>
           </div>
-          <div className="mono" style={{ background: "var(--surface-subtle)", padding: 10, borderRadius: 6, wordBreak: "break-all" }}>
+          <div
+            className="mono"
+            style={{
+              background: "var(--surface-subtle)",
+              padding: 10,
+              borderRadius: 6,
+              wordBreak: "break-all",
+            }}
+          >
             {webchatUrl}
           </div>
           <strong style={{ fontSize: 13 }}>{dict.channels.embedSnippet}</strong>
@@ -710,7 +769,9 @@ export function SettingsView({
   const isAdmin = currentUser.role === "admin";
 
   useEffect(() => {
-    apiFetch<PlanUsage>("/api/plan").then(setPlan).catch(() => undefined);
+    apiFetch<PlanUsage>("/api/plan")
+      .then(setPlan)
+      .catch(() => undefined);
   }, []);
 
   const handleSave = async () => {
@@ -787,7 +848,11 @@ export function SettingsView({
           </div>
           {[
             { label: dict.settings.usersUsage, used: plan.usage.users, max: plan.limits.users },
-            { label: dict.settings.channelsUsage, used: plan.usage.channels, max: plan.limits.channels },
+            {
+              label: dict.settings.channelsUsage,
+              used: plan.usage.channels,
+              max: plan.limits.channels,
+            },
             {
               label: dict.settings.conversationsUsage,
               used: plan.usage.conversationsMonth,
@@ -803,7 +868,14 @@ export function SettingsView({
                     {row.used} / {row.max}
                   </span>
                 </div>
-                <div style={{ height: 6, background: "var(--bg)", borderRadius: 4, overflow: "hidden" }}>
+                <div
+                  style={{
+                    height: 6,
+                    background: "var(--bg)",
+                    borderRadius: 4,
+                    overflow: "hidden",
+                  }}
+                >
                   <div
                     style={{
                       width: `${pct}%`,
@@ -820,7 +892,10 @@ export function SettingsView({
 
       {tab === "ai" && (
         <div className="card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          <div className={`badge ${aiConfigured ? "badge-ok" : "badge-warn"}`} style={{ alignSelf: "flex-start" }}>
+          <div
+            className={`badge ${aiConfigured ? "badge-ok" : "badge-warn"}`}
+            style={{ alignSelf: "flex-start" }}
+          >
             <CheckCircle2 size={13} />
             <span>
               {aiConfigured ? dict.settings.aiStatusConfigured : dict.settings.aiStatusMissing}

@@ -166,9 +166,7 @@ export function App() {
   }
 
   if (sessionLoading) {
-    return (
-      <div style={{ padding: 32, color: "var(--ink-muted)" }}>{dict.common.loading}</div>
-    );
+    return <div style={{ padding: 32, color: "var(--ink-muted)" }}>{dict.common.loading}</div>;
   }
 
   // Unauthenticated routes
