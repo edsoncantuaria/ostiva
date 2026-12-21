@@ -25,7 +25,15 @@ import type {
 } from "@shared/types";
 import { apiFetch, ApiError } from "../api";
 import { formatDateTime, type Dictionary } from "../i18n";
-import { Button, CustomSelect, Field, InlineConfirmButton, Modal, Tabs } from "../components/ui";
+import {
+  Button,
+  CustomSelect,
+  Field,
+  InlineConfirmButton,
+  Modal,
+  Tabs,
+  Tooltip,
+} from "../components/ui";
 
 export function IntegrationsView({
   locale,
@@ -452,18 +460,19 @@ export function IntegrationsView({
                   <div style={{ fontSize: 11, color: "var(--ink-muted)" }}>
                     {dict.integrations.callbackUrlLabel}
                   </div>
-                  <div
-                    className="mono"
-                    style={{
-                      fontSize: 12,
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                    }}
-                    title={integ.callbackUrl}
-                  >
-                    {integ.callbackUrl}
-                  </div>
+                  <Tooltip label={integ.callbackUrl} side="top">
+                    <div
+                      className="mono"
+                      style={{
+                        fontSize: 12,
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {integ.callbackUrl}
+                    </div>
+                  </Tooltip>
                 </div>
                 <Button
                   variant="ghost"

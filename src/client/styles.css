@@ -893,6 +893,16 @@ textarea {
     transition: none !important;
     transform: none !important;
   }
+  .tooltip-bubble {
+    animation: none !important;
+    transform: none !important;
+  }
+  .tooltip-bubble--right {
+    transform: translateY(-50%) !important;
+  }
+  .rail {
+    transition: none !important;
+  }
 }
 
 .landing-split {
@@ -1014,6 +1024,70 @@ textarea {
 .rail-item:hover {
   background: var(--rail-hover);
   color: #ffffff;
+}
+
+/* Tooltip próprio (rail colapsado e textos truncados): foco+hover, Esc fecha. */
+.tooltip-wrap {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.tooltip-bubble {
+  position: absolute;
+  background: var(--ink);
+  color: #ffffff;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  padding: 6px 10px;
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-popover);
+  pointer-events: none;
+  z-index: 70;
+  animation: tooltipIn 140ms ease 250ms both;
+}
+
+.tooltip-bubble--right {
+  left: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%);
+  white-space: nowrap;
+}
+
+.tooltip-bubble--top {
+  left: 0;
+  bottom: calc(100% + 8px);
+  max-width: 320px;
+  overflow-wrap: anywhere;
+}
+
+@keyframes tooltipIn {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-50% + 4px));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(-50%);
+  }
+}
+
+.tooltip-bubble--top {
+  animation-name: tooltipInTop;
+}
+
+@keyframes tooltipInTop {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .rail-item--active {

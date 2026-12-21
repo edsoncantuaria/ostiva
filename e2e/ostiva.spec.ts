@@ -142,6 +142,16 @@ test.describe("Ostiva E2E", () => {
     await expect(page.getByTestId("onboarding-banner")).toBeVisible();
     await assertNoNativeControls(page);
 
+    // Rail colapsado: tooltip próprio (sem title= nativo), abre em hover e fecha com Esc
+    await page.getByTestId("rail-toggle").click();
+    const navInbox = page.getByTestId("nav-inbox");
+    await expect(navInbox).not.toHaveAttribute("title");
+    await navInbox.hover();
+    await expect(page.locator(".tooltip-bubble")).toContainText("Inbox");
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".tooltip-bubble")).toHaveCount(0);
+    await page.getByTestId("rail-toggle").click();
+
     // Create 2 departments in Team
     await page.getByTestId("nav-team").click();
     await page.getByTestId("team-new-dept-btn").click();
@@ -223,6 +233,10 @@ test.describe("Ostiva E2E", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole("button", { name: "Inbox" }).click();
     await assertNoHorizontalOverflow(page);
+
+    // Navegação (mobile bottom nav) sem contador numérico: número vive na tela do domínio
+    const mobileNavText = await page.locator(".mobile-nav").innerText();
+    expect(mobileNavText).not.toMatch(/\d/);
   });
 
   test("ecosystem integrations: well-known, configure Nuncia sandbox, honest failed test, pause/resume, guided empty log, mobile 390", async ({

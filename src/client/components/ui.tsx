@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import {
   Calendar,
   Check,
@@ -22,6 +22,64 @@ const FLAG_SRC: Record<string, string> = {
   us: usFlag,
   es: esFlag,
 };
+
+export function Tooltip({
+  label,
+  children,
+  side = "right",
+}: {
+  label: string;
+  children: React.ReactElement<React.HTMLAttributes<HTMLElement>>;
+  side?: "right" | "top";
+}) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  const child = React.Children.only(children);
+  const trigger = React.cloneElement(child, {
+    "aria-describedby": open ? id : undefined,
+    onMouseEnter: (e) => {
+      child.props.onMouseEnter?.(e);
+      setOpen(true);
+    },
+    onMouseLeave: (e) => {
+      child.props.onMouseLeave?.(e);
+      setOpen(false);
+    },
+    onFocus: (e) => {
+      child.props.onFocus?.(e);
+      setOpen(true);
+    },
+    onBlur: (e) => {
+      child.props.onBlur?.(e);
+      setOpen(false);
+    },
+    onClick: (e) => {
+      child.props.onClick?.(e);
+      setOpen(false);
+    },
+  });
+
+  return (
+    <span className="tooltip-wrap">
+      {trigger}
+      {open && (
+        <span id={id} role="tooltip" className={`tooltip-bubble tooltip-bubble--${side}`}>
+          {label}
+        </span>
+      )}
+    </span>
+  );
+}
 
 export function BrandMark({ large = false }: { large?: boolean }) {
   return (

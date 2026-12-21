@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import {
   BarChart3,
   Bell,
@@ -27,7 +27,7 @@ import type {
 } from "@shared/types";
 import { apiFetch } from "./api";
 import { dictionaries, formatDateTime } from "./i18n";
-import { Avatar, BrandMark, Button, LanguageSwitcher, Modal } from "./components/ui";
+import { Avatar, BrandMark, Button, LanguageSwitcher, Modal, Tooltip } from "./components/ui";
 import { LandingPage } from "./pages/LandingPage";
 import { AuthPage } from "./pages/AuthPage";
 import { WebchatPage } from "./pages/WebchatPage";
@@ -269,19 +269,26 @@ export function App() {
           {!railCollapsed && <span>Ostiva</span>}
         </div>
         <nav className="rail-nav">
-          {navItems.map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              className={`rail-item${activeNav === item.key ? " rail-item--active" : ""}`}
-              onClick={() => setActiveNav(item.key)}
-              title={railCollapsed ? item.label : undefined}
-              data-testid={`nav-${item.key}`}
-            >
-              {item.icon}
-              {!railCollapsed && <span>{item.label}</span>}
-            </button>
-          ))}
+          {navItems.map((item) => {
+            const button = (
+              <button
+                type="button"
+                className={`rail-item${activeNav === item.key ? " rail-item--active" : ""}`}
+                onClick={() => setActiveNav(item.key)}
+                data-testid={`nav-${item.key}`}
+              >
+                {item.icon}
+                {!railCollapsed && <span>{item.label}</span>}
+              </button>
+            );
+            return railCollapsed ? (
+              <Tooltip key={item.key} label={item.label}>
+                {button}
+              </Tooltip>
+            ) : (
+              <Fragment key={item.key}>{button}</Fragment>
+            );
+          })}
         </nav>
         <div className="rail-footer">
           <button
