@@ -92,6 +92,84 @@ Incrustación por iframe:
 ></iframe>
 ```
 
+## Integraciones del ecosistema (Nuncia)
+
+Ostiva publica negocios cerrados como ganados (`lead.ganho`) en el bus de eventos Nuncia y recibe retornos firmados (`followup.criado`, `proposta.aceita`, `cobranca.paga`, `pedido.criado`, `tarefa.concluida`) directamente en el negocio y en el hilo de la conversación vinculada.
+
+### Descubrimiento
+
+`GET /.well-known/ecossistema.json` (público, sin autenticación) expone el manifiesto del contrato v1 (`emits`, `consumes`, `environments`, `endpoints` y `auth`). En esta entrega solo `lead.ganho` se emite activamente; los demás eventos figuran declarados en el manifiesto según el mapa del ecosistema.
+
+### Bóveda cifrada de credenciales y variables de entorno
+
+- **`INTEGRATIONS_ENCRYPTION_KEY`** — clave maestra de 32 bytes en base64 (`openssl rand -base64 32`). Tanto la API key de Nuncia (alcance `events:publish`) como el secreto de firma del callback (`whsec_...`) se guardan cifrados en reposo con AES-256-GCM (IV aleatorio de 12 bytes + auth tag por secreto). Sin esta variable (o si es inválida), guardar una integración se rechaza — los secretos nunca se almacenan en texto plano ni aparecen en respuestas GET, registros o `GET /api/backup.json` (las integraciones se excluyen de la copia JSON).
+- **`PUBLIC_BASE_URL`** — construye `links.status_callback` (`/api/integrations/callback/<integrationId>`). Si falta, Ostiva usa el origen de la solicitud. Producción requiere una URL pública HTTPS.
+- **Reglas de URL** — se rechazan URLs con credenciales incrustadas; el entorno `production` exige `https://` (`http://` solo se acepta en `sandbox`).
+
+### Conexión, rotación, prueba, pausa y reenvío
+
+1. Abra **Integraciones** (el administrador gestiona; el supervisor consulta el registro en modo lectura; el agente recibe `403`) y conecte Nuncia en **Sandbox** y/o **Producción**.
+2. Los campos de API key y secreto de callback son de solo escritura (deje vacío al editar para mantener el valor actual; complete para rotar). Si no se indica secreto de callback al crear, el servidor genera `whsec_<32 bytes base64>` y lo muestra una única vez.
+3. **Probar descubrimiento** consulta `GET {baseUrl}/.well-known/ecossistema.json` con tiempo límite de 8 segundos para validar alcance y formato; la interfaz deja claro que la validez de la API key solo se confirma en la publicación real.
+4. **Pausar / Reanudar** — mientras está en pausa, los negocios ganados se registran como `paused` sin llamar a Nuncia; al reanudar, Ostiva intenta publicar los pendientes con el mismo sobre e `idempotency_key`.
+5. **Registro y Reenvío** — los fallos de red/HTTP nunca bloquean el cierre del negocio y quedan visibles en Integraciones y en el hilo del negocio en el Embudo. El reenvío reutiliza `event_id` e `idempotency_key`; los eventos ya publicados no se reenvían.
+
+### Sobre `lead.ganho` y compatibilidad con Nuncia
+
+Ostiva envía `POST {baseUrl}/v1/events` con `Authorization: Bearer <api-key>` y cuerpo JSON compacto (< 2 kB) que incluye el sobre v1 completo y el alias de compatibilidad `idempotencyKey` (igual a `idempotency_key`) leído por el Nuncia actual. Los datos de contacto se limitan al mínimo necesario para seguimiento (`id`, `name`, `phone`, `email`).
+
+```json
+{
+  "id": "evt_7f4c9a2b1d8e03f1a6b4c2d9",
+  "type": "lead.ganho",
+  "version": 1,
+  "occurred_at": "2026-12-21T12:00:00.000Z",
+  "source": "ostiva",
+  "environment": "sandbox",
+  "tenant_ref": "emp_9a1b2c3d4e5f60718293a4b5",
+  "correlation_id": "cor_3b4c5d6e7f8091a2b3c4d5e6",
+  "causation_id": null,
+  "idempotency_key": "ostiva:deal:dl_123456:ganho",
+  "idempotencyKey": "ostiva:deal:dl_123456:ganho",
+  "data": {
+    "deal": {
+      "id": "dl_123456",
+      "title": "Atlas — 3 colas",
+      "value_cents": 450000,
+      "currency": "BRL",
+      "probability": 100,
+      "closed_at": "2026-12-21T12:00:00.000Z"
+    },
+    "contact": {
+      "id": "cnt_123456",
+      "name": "Contacto Ejemplo",
+      "phone": "+5511999990000",
+      "email": "contacto@ejemplo.com"
+    },
+    "conversation_id": "cnv_123456"
+  },
+  "links": {
+    "status_callback": "https://ostiva.ejemplo.com/api/integrations/callback/int_123456"
+  }
+}
+```
+
+### Callback de estado firmado (Standard Webhooks)
+
+El destino envía `POST /api/integrations/callback/:integrationId` firmado con cabeceras Standard Webhooks (`webhook-id`, `webhook-timestamp`, `webhook-signature: v1,<base64 HMAC-SHA256 de "<id>.<timestamp>.<cuerpo crudo>">`) con tolerancia de reloj de 5 minutos. La repetición con el mismo `webhook-id` devuelve `200 { ok: true, duplicate: true }` sin duplicar mensajes de sistema; firma inválida o expirada devuelve `401`; callbacks sin negocio resuelto se guardan en el registro de la integración y devuelven `202`.
+
+```js
+// Verificación de firma Standard Webhooks (Node.js)
+const key = secret.startsWith("whsec_")
+  ? Buffer.from(secret.slice(6), "base64")
+  : Buffer.from(secret, "utf8");
+const sig = crypto
+  .createHmac("sha256", key)
+  .update(`${webhookId}.${webhookTimestamp}.${rawBody}`, "utf8")
+  .digest("base64");
+// Comparar `v1,${sig}` con `webhook-signature` usando timingSafeEqual
+```
+
 ## Datos de demostración
 
 ```bash
