@@ -161,6 +161,7 @@ export interface Deal {
   closedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  integrationSummary?: DealIntegrationSummary;
 }
 
 export interface TaskItem {
@@ -240,4 +241,76 @@ export interface OnboardingState {
   hasDepartmentWithMembers: boolean;
   hasConversation: boolean;
   completed: boolean;
+}
+
+export type IntegrationProvider = "nuncia";
+export type IntegrationEnvironment = "sandbox" | "production";
+export type IntegrationStatus = "active" | "paused";
+export type PublicationStatus = "queued" | "published" | "failed" | "paused";
+
+export interface IntegrationItem {
+  id: string;
+  companyId: string;
+  provider: IntegrationProvider;
+  baseUrl: string;
+  environment: IntegrationEnvironment;
+  apiKeyConfigured: boolean;
+  apiKeyLast4: string;
+  callbackSecretConfigured: boolean;
+  callbackUrl: string;
+  scope: "events:publish";
+  status: IntegrationStatus;
+  lastTestAt: string | null;
+  lastTestStatus: "ok" | "failed" | null;
+  lastTestError: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface IntegrationPublicationItem {
+  id: string;
+  companyId: string;
+  integrationId: string;
+  dealId: string;
+  dealTitle: string | null;
+  contactId: string;
+  conversationId: string | null;
+  eventType: string;
+  eventId: string;
+  idempotencyKey: string;
+  correlationId: string;
+  environment: IntegrationEnvironment;
+  status: PublicationStatus;
+  attempts: number;
+  lastError: string | null;
+  remoteRef: string | null;
+  createdAt: string;
+  updatedAt: string;
+  publishedAt: string | null;
+}
+
+export interface IntegrationCallbackItem {
+  id: string;
+  companyId: string;
+  integrationId: string;
+  publicationId: string | null;
+  dealId: string | null;
+  dealTitle: string | null;
+  contactId: string | null;
+  conversationId: string | null;
+  webhookId: string;
+  eventType: string;
+  summary: string | null;
+  receivedAt: string;
+}
+
+export interface DealIntegrationSummary {
+  status: PublicationStatus | "none";
+  count: number;
+  publishedCount: number;
+  failedCount: number;
+  pausedCount: number;
+  callbackCount: number;
+  lastEventType: string | null;
+  lastError: string | null;
 }

@@ -206,11 +206,74 @@ function migrate(db: DatabaseSync): void {
       updated_at TEXT NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS integrations (
+      id TEXT PRIMARY KEY,
+      company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      provider TEXT NOT NULL CHECK (provider IN ('nuncia')),
+      base_url TEXT NOT NULL,
+      environment TEXT NOT NULL CHECK (environment IN ('sandbox','production')),
+      api_key_ciphertext TEXT NOT NULL,
+      api_key_last4 TEXT NOT NULL,
+      callback_secret_ciphertext TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','paused')),
+      last_test_at TEXT,
+      last_test_status TEXT,
+      last_test_error TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      UNIQUE (company_id, provider, environment)
+    );
+
+    CREATE TABLE IF NOT EXISTS integration_publications (
+      id TEXT PRIMARY KEY,
+      company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      integration_id TEXT NOT NULL REFERENCES integrations(id) ON DELETE CASCADE,
+      deal_id TEXT NOT NULL REFERENCES deals(id) ON DELETE CASCADE,
+      contact_id TEXT NOT NULL REFERENCES contacts(id) ON DELETE CASCADE,
+      conversation_id TEXT REFERENCES conversations(id) ON DELETE SET NULL,
+      event_type TEXT NOT NULL,
+      event_id TEXT NOT NULL,
+      idempotency_key TEXT NOT NULL,
+      correlation_id TEXT NOT NULL,
+      environment TEXT NOT NULL CHECK (environment IN ('sandbox','production')),
+      payload_json TEXT NOT NULL,
+      status TEXT NOT NULL CHECK (status IN ('queued','published','failed','paused')),
+      attempts INTEGER NOT NULL DEFAULT 0,
+      last_error TEXT,
+      remote_ref TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      published_at TEXT,
+      UNIQUE (integration_id, idempotency_key)
+    );
+
+    CREATE TABLE IF NOT EXISTS integration_callbacks (
+      id TEXT PRIMARY KEY,
+      company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      integration_id TEXT NOT NULL REFERENCES integrations(id) ON DELETE CASCADE,
+      publication_id TEXT REFERENCES integration_publications(id) ON DELETE SET NULL,
+      deal_id TEXT REFERENCES deals(id) ON DELETE SET NULL,
+      contact_id TEXT REFERENCES contacts(id) ON DELETE SET NULL,
+      conversation_id TEXT REFERENCES conversations(id) ON DELETE SET NULL,
+      webhook_id TEXT NOT NULL,
+      event_type TEXT NOT NULL,
+      payload_json TEXT NOT NULL,
+      received_at TEXT NOT NULL,
+      UNIQUE (integration_id, webhook_id)
+    );
+
     CREATE INDEX IF NOT EXISTS idx_conversations_company_last ON conversations(company_id, last_message_at DESC);
     CREATE INDEX IF NOT EXISTS idx_messages_conversation ON messages(conversation_id, created_at ASC);
     CREATE INDEX IF NOT EXISTS idx_contacts_company_phone ON contacts(company_id, phone);
     CREATE INDEX IF NOT EXISTS idx_contacts_company_email ON contacts(company_id, email);
     CREATE INDEX IF NOT EXISTS idx_tasks_company_due ON tasks(company_id, due_at ASC);
     CREATE INDEX IF NOT EXISTS idx_deals_company_stage ON deals(company_id, stage_id);
+    CREATE INDEX IF NOT EXISTS idx_integrations_company ON integrations(company_id);
+    CREATE INDEX IF NOT EXISTS idx_int_pubs_company_created ON integration_publications(company_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_int_pubs_deal ON integration_publications(company_id, deal_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_int_pubs_integration ON integration_publications(integration_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_int_cbs_company_received ON integration_callbacks(company_id, received_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_int_cbs_deal ON integration_callbacks(company_id, deal_id, received_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_int_cbs_integration ON integration_callbacks(integration_id, received_at DESC);
   `);
 }

@@ -28,6 +28,24 @@ import {
   normalizePhone,
 } from "./routing.js";
 import { buildCompanyBackup, buildReportCsv, buildReportSummary } from "./reports.js";
+import {
+  buildLeadGanhoEnvelope,
+  buildStatusCallbackUrl,
+  buildWellKnownPayload,
+  decryptSecret,
+  ECOSSISTEMA_SCOPE,
+  EncryptionKeyError,
+  encryptSecret,
+  extractCallbackSummary,
+  extractLast4,
+  generateCallbackSecret,
+  publishEnvelopeToNuncia,
+  resolveEncryptionKey,
+  testNunciaDiscovery,
+  validateIntegrationBaseUrl,
+  verifyStandardWebhookSignature,
+  type LeadGanhoEnvelope,
+} from "./ecossistema.js";
 
 const SESSION_COOKIE = "ostiva_session";
 const SESSION_TTL_MS = 14 * 24 * 60 * 60 * 1000;
@@ -53,6 +71,7 @@ export interface CreateAppOptions {
   staticDir?: string;
   outboundProvider?: OutboundProvider;
   aiProvider?: AiProvider;
+  integrationFetch?: typeof fetch;
   env?: NodeJS.ProcessEnv;
 }
 
@@ -92,10 +111,490 @@ export function createApp(options: CreateAppOptions = {}) {
   const db = options.db || openDatabase(dbPath);
   const outboundProvider = options.outboundProvider || createMetaProvider(env);
   const aiProvider = options.aiProvider || createAiProvider(env);
+  const integrationFetch = options.integrationFetch || fetch;
 
   fs.mkdirSync(uploadsDir, { recursive: true });
 
   const app = new Hono<AppEnv>();
+
+  function getPublicBaseUrl(c: Context): { url: string; fromRequestOrigin: boolean } {
+    const configured = env.PUBLIC_BASE_URL?.trim();
+    if (configured) {
+      return { url: configured.replace(/\/+$/, ""), fromRequestOrigin: false };
+    }
+    try {
+      const origin = new URL(c.req.url).origin;
+      return { url: origin.replace(/\/+$/, ""), fromRequestOrigin: true };
+    } catch {
+      return { url: "http://127.0.0.1:3100", fromRequestOrigin: true };
+    }
+  }
+
+  function mapIntegrationRow(r: Record<string, unknown>, publicBaseUrl: string) {
+    const id = String(r.id);
+    return {
+      id,
+      companyId: String(r.company_id),
+      provider: String(r.provider) as "nuncia",
+      baseUrl: String(r.base_url),
+      environment: String(r.environment) as "sandbox" | "production",
+      apiKeyConfigured: Boolean(r.api_key_ciphertext),
+      apiKeyLast4: String(r.api_key_last4 || ""),
+      callbackSecretConfigured: Boolean(r.callback_secret_ciphertext),
+      callbackUrl: buildStatusCallbackUrl(publicBaseUrl, id),
+      scope: ECOSSISTEMA_SCOPE,
+      status: String(r.status) as "active" | "paused",
+      lastTestAt: r.last_test_at ? String(r.last_test_at) : null,
+      lastTestStatus:
+        r.last_test_status === "ok" || r.last_test_status === "failed"
+          ? (r.last_test_status as "ok" | "failed")
+          : null,
+      lastTestError: r.last_test_error ? String(r.last_test_error) : null,
+      createdAt: String(r.created_at),
+      updatedAt: String(r.updated_at),
+    };
+  }
+
+  function mapPublicationRow(r: Record<string, unknown>) {
+    return {
+      id: String(r.id),
+      companyId: String(r.company_id),
+      integrationId: String(r.integration_id),
+      dealId: String(r.deal_id),
+      dealTitle: r.deal_title ? String(r.deal_title) : null,
+      contactId: String(r.contact_id),
+      conversationId: r.conversation_id ? String(r.conversation_id) : null,
+      eventType: String(r.event_type),
+      eventId: String(r.event_id),
+      idempotencyKey: String(r.idempotency_key),
+      correlationId: String(r.correlation_id),
+      environment: String(r.environment) as "sandbox" | "production",
+      status: String(r.status) as "queued" | "published" | "failed" | "paused",
+      attempts: Number(r.attempts || 0),
+      lastError: r.last_error ? String(r.last_error) : null,
+      remoteRef: r.remote_ref ? String(r.remote_ref) : null,
+      createdAt: String(r.created_at),
+      updatedAt: String(r.updated_at),
+      publishedAt: r.published_at ? String(r.published_at) : null,
+    };
+  }
+
+  function mapCallbackRow(r: Record<string, unknown>) {
+    let summary: string | null = null;
+    if (typeof r.payload_json === "string") {
+      try {
+        const parsed = JSON.parse(r.payload_json) as Record<string, unknown>;
+        summary = extractCallbackSummary(parsed);
+      } catch {
+        summary = null;
+      }
+    }
+    return {
+      id: String(r.id),
+      companyId: String(r.company_id),
+      integrationId: String(r.integration_id),
+      publicationId: r.publication_id ? String(r.publication_id) : null,
+      dealId: r.deal_id ? String(r.deal_id) : null,
+      dealTitle: r.deal_title ? String(r.deal_title) : null,
+      contactId: r.contact_id ? String(r.contact_id) : null,
+      conversationId: r.conversation_id ? String(r.conversation_id) : null,
+      webhookId: String(r.webhook_id),
+      eventType: String(r.event_type),
+      summary,
+      receivedAt: String(r.received_at),
+    };
+  }
+
+  async function executePublicationAttempt(publicationId: string): Promise<{
+    ok: boolean;
+    status: "published" | "failed";
+    error: string | null;
+  }> {
+    const pub = db
+      .prepare(`SELECT * FROM integration_publications WHERE id = ?`)
+      .get(publicationId) as Record<string, unknown> | undefined;
+    if (!pub) {
+      return { ok: false, status: "failed", error: "Publicação não encontrada" };
+    }
+    const integration = db
+      .prepare(`SELECT * FROM integrations WHERE id = ? AND company_id = ?`)
+      .get(String(pub.integration_id), String(pub.company_id)) as
+      | Record<string, unknown>
+      | undefined;
+    if (!integration) {
+      const now = new Date().toISOString();
+      db.prepare(
+        `UPDATE integration_publications
+         SET status = 'failed', attempts = attempts + 1, last_error = ?, updated_at = ?
+         WHERE id = ?`,
+      ).run("Integração não encontrada", now, publicationId);
+      return { ok: false, status: "failed", error: "Integração não encontrada" };
+    }
+
+    let apiKey: string;
+    try {
+      const key = resolveEncryptionKey(env);
+      apiKey = decryptSecret(String(integration.api_key_ciphertext), key);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Erro ao decifrar credencial";
+      const now = new Date().toISOString();
+      db.prepare(
+        `UPDATE integration_publications
+         SET status = 'failed', attempts = attempts + 1, last_error = ?, updated_at = ?
+         WHERE id = ?`,
+      ).run(msg, now, publicationId);
+      return { ok: false, status: "failed", error: msg };
+    }
+
+    let envelope: LeadGanhoEnvelope;
+    try {
+      envelope = JSON.parse(String(pub.payload_json)) as LeadGanhoEnvelope;
+    } catch {
+      const now = new Date().toISOString();
+      db.prepare(
+        `UPDATE integration_publications
+         SET status = 'failed', attempts = attempts + 1, last_error = ?, updated_at = ?
+         WHERE id = ?`,
+      ).run("Envelope de publicação corrompido", now, publicationId);
+      return { ok: false, status: "failed", error: "Envelope de publicação corrompido" };
+    }
+
+    const res = await publishEnvelopeToNuncia({
+      baseUrl: String(integration.base_url),
+      apiKey,
+      envelope,
+      fetchImpl: integrationFetch,
+    });
+    const now = new Date().toISOString();
+    if (res.ok) {
+      db.prepare(
+        `UPDATE integration_publications
+         SET status = 'published', attempts = attempts + 1, last_error = NULL,
+             remote_ref = ?, published_at = ?, updated_at = ?
+         WHERE id = ?`,
+      ).run(res.remoteRef, now, now, publicationId);
+      return { ok: true, status: "published", error: null };
+    }
+    db.prepare(
+      `UPDATE integration_publications
+       SET status = 'failed', attempts = attempts + 1, last_error = ?, updated_at = ?
+       WHERE id = ?`,
+    ).run(res.error, now, publicationId);
+    return { ok: false, status: "failed", error: res.error };
+  }
+
+  function loadDealIntegrationSummaries(companyId: string) {
+    const pubRows = db
+      .prepare(
+        `SELECT deal_id, status, last_error
+         FROM integration_publications
+         WHERE company_id = ?
+         ORDER BY updated_at DESC`,
+      )
+      .all(companyId) as Array<{
+      deal_id: string;
+      status: "queued" | "published" | "failed" | "paused";
+      last_error: string | null;
+    }>;
+
+    const cbRows = db
+      .prepare(
+        `SELECT deal_id, event_type
+         FROM integration_callbacks
+         WHERE company_id = ? AND deal_id IS NOT NULL
+         ORDER BY received_at DESC`,
+      )
+      .all(companyId) as Array<{ deal_id: string; event_type: string }>;
+
+    const map = new Map<
+      string,
+      {
+        status: "queued" | "published" | "failed" | "paused" | "none";
+        count: number;
+        publishedCount: number;
+        failedCount: number;
+        pausedCount: number;
+        callbackCount: number;
+        lastEventType: string | null;
+        lastError: string | null;
+      }
+    >();
+
+    for (const p of pubRows) {
+      const cur = map.get(p.deal_id) || {
+        status: "none" as const,
+        count: 0,
+        publishedCount: 0,
+        failedCount: 0,
+        pausedCount: 0,
+        callbackCount: 0,
+        lastEventType: null,
+        lastError: null,
+      };
+      cur.count += 1;
+      if (p.status === "published") cur.publishedCount += 1;
+      if (p.status === "failed") {
+        cur.failedCount += 1;
+        if (!cur.lastError && p.last_error) cur.lastError = p.last_error;
+      }
+      if (p.status === "paused") cur.pausedCount += 1;
+      map.set(p.deal_id, cur);
+    }
+
+    for (const cb of cbRows) {
+      const cur = map.get(cb.deal_id) || {
+        status: "none" as const,
+        count: 0,
+        publishedCount: 0,
+        failedCount: 0,
+        pausedCount: 0,
+        callbackCount: 0,
+        lastEventType: null,
+        lastError: null,
+      };
+      cur.callbackCount += 1;
+      if (!cur.lastEventType) cur.lastEventType = cb.event_type;
+      map.set(cb.deal_id, cur);
+    }
+
+    for (const [, summary] of map) {
+      if (summary.failedCount > 0) summary.status = "failed";
+      else if (summary.publishedCount > 0) summary.status = "published";
+      else if (summary.pausedCount > 0) summary.status = "paused";
+      else if (summary.count > 0) summary.status = "queued";
+      else summary.status = "none";
+    }
+
+    return map;
+  }
+
+  // ---- Ecosystem Discovery (public, no auth) ----
+  app.get("/.well-known/ecossistema.json", (c) => {
+    return c.json(buildWellKnownPayload());
+  });
+
+  // ---- Ecosystem Status Callback (public, verified by Standard Webhooks HMAC) ----
+  app.post("/api/integrations/callback/:integrationId", async (c) => {
+    const integrationId = c.req.param("integrationId");
+    const rawBody = await c.req.text();
+    const webhookId = c.req.header("webhook-id");
+    const webhookTimestamp = c.req.header("webhook-timestamp");
+    const webhookSignature = c.req.header("webhook-signature");
+
+    if (!webhookId || !webhookTimestamp || !webhookSignature) {
+      return c.json({ error: "Cabeçalhos de assinatura Standard Webhooks obrigatórios" }, 401);
+    }
+
+    const integration = db.prepare(`SELECT * FROM integrations WHERE id = ?`).get(integrationId) as
+      | Record<string, unknown>
+      | undefined;
+    if (!integration) {
+      return c.json({ error: "Integração não encontrada" }, 404);
+    }
+
+    let callbackSecret: string;
+    try {
+      const key = resolveEncryptionKey(env);
+      callbackSecret = decryptSecret(String(integration.callback_secret_ciphertext), key);
+    } catch {
+      return c.json({ error: "Cofre de integrações indisponível" }, 500);
+    }
+
+    const verify = verifyStandardWebhookSignature({
+      rawBody,
+      webhookId,
+      webhookTimestamp,
+      webhookSignature,
+      secret: callbackSecret,
+    });
+    if (!verify.ok) {
+      return c.json({ error: verify.reason }, 401);
+    }
+
+    const companyId = String(integration.company_id);
+
+    // Idempotency check by (integration_id, webhook_id)
+    const existingCb = db
+      .prepare(
+        `SELECT id, deal_id, conversation_id FROM integration_callbacks
+         WHERE integration_id = ? AND webhook_id = ?`,
+      )
+      .get(integrationId, webhookId.trim()) as
+      | { id: string; deal_id: string | null; conversation_id: string | null }
+      | undefined;
+    if (existingCb) {
+      return c.json({
+        ok: true,
+        duplicate: true,
+        callbackId: existingCb.id,
+        dealId: existingCb.deal_id,
+        conversationId: existingCb.conversation_id,
+      });
+    }
+
+    let payload: Record<string, unknown>;
+    try {
+      const parsed = JSON.parse(rawBody);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return c.json({ error: "Corpo JSON deve ser um objeto" }, 400);
+      }
+      payload = parsed as Record<string, unknown>;
+    } catch {
+      return c.json({ error: "Payload JSON inválido" }, 400);
+    }
+
+    const eventType =
+      typeof payload.type === "string" && payload.type.trim()
+        ? payload.type.trim().slice(0, 80)
+        : "callback.received";
+    const dataObj =
+      payload.data && typeof payload.data === "object" && !Array.isArray(payload.data)
+        ? (payload.data as Record<string, unknown>)
+        : {};
+
+    const correlationId =
+      (typeof payload.correlation_id === "string" && payload.correlation_id.trim()) ||
+      (typeof dataObj.correlation_id === "string" && dataObj.correlation_id.trim()) ||
+      null;
+    const idempotencyKey =
+      (typeof payload.idempotency_key === "string" && payload.idempotency_key.trim()) ||
+      (typeof payload.idempotencyKey === "string" && payload.idempotencyKey.trim()) ||
+      (typeof dataObj.idempotency_key === "string" && dataObj.idempotency_key.trim()) ||
+      (typeof dataObj.idempotencyKey === "string" && dataObj.idempotencyKey.trim()) ||
+      null;
+    const nestedDeal =
+      dataObj.deal && typeof dataObj.deal === "object" && !Array.isArray(dataObj.deal)
+        ? (dataObj.deal as Record<string, unknown>)
+        : null;
+    const rawDealId =
+      (typeof dataObj.deal_id === "string" && dataObj.deal_id.trim()) ||
+      (typeof dataObj.dealId === "string" && dataObj.dealId.trim()) ||
+      (nestedDeal && typeof nestedDeal.id === "string" && nestedDeal.id.trim()) ||
+      (typeof payload.deal_id === "string" && payload.deal_id.trim()) ||
+      null;
+
+    let publicationId: string | null = null;
+    let dealId: string | null = null;
+    let contactId: string | null = null;
+    let conversationId: string | null = null;
+
+    if (correlationId) {
+      const pub = db
+        .prepare(
+          `SELECT id, deal_id, contact_id, conversation_id
+           FROM integration_publications
+           WHERE company_id = ? AND correlation_id = ?
+           ORDER BY created_at DESC LIMIT 1`,
+        )
+        .get(companyId, correlationId) as
+        | { id: string; deal_id: string; contact_id: string; conversation_id: string | null }
+        | undefined;
+      if (pub) {
+        publicationId = pub.id;
+        dealId = pub.deal_id;
+        contactId = pub.contact_id;
+        conversationId = pub.conversation_id;
+      }
+    }
+
+    if (!dealId && idempotencyKey) {
+      const pub = db
+        .prepare(
+          `SELECT id, deal_id, contact_id, conversation_id
+           FROM integration_publications
+           WHERE company_id = ? AND idempotency_key = ?
+           ORDER BY created_at DESC LIMIT 1`,
+        )
+        .get(companyId, idempotencyKey) as
+        | { id: string; deal_id: string; contact_id: string; conversation_id: string | null }
+        | undefined;
+      if (pub) {
+        publicationId = pub.id;
+        dealId = pub.deal_id;
+        contactId = pub.contact_id;
+        conversationId = pub.conversation_id;
+      }
+    }
+
+    if (!dealId && rawDealId) {
+      const deal = db
+        .prepare(
+          `SELECT id, contact_id, conversation_id FROM deals
+           WHERE id = ? AND company_id = ?`,
+        )
+        .get(rawDealId, companyId) as
+        | { id: string; contact_id: string; conversation_id: string | null }
+        | undefined;
+      if (deal) {
+        dealId = deal.id;
+        contactId = deal.contact_id;
+        conversationId = deal.conversation_id;
+        const pub = db
+          .prepare(
+            `SELECT id FROM integration_publications
+             WHERE company_id = ? AND integration_id = ? AND deal_id = ?
+             ORDER BY created_at DESC LIMIT 1`,
+          )
+          .get(companyId, integrationId, deal.id) as { id: string } | undefined;
+        publicationId = pub?.id || null;
+      }
+    }
+
+    const callbackId = newId("icb");
+    const now = new Date().toISOString();
+    const safePayloadJson = JSON.stringify(payload).slice(0, 8192);
+
+    db.prepare(
+      `INSERT INTO integration_callbacks (
+         id, company_id, integration_id, publication_id, deal_id, contact_id, conversation_id,
+         webhook_id, event_type, payload_json, received_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(
+      callbackId,
+      companyId,
+      integrationId,
+      publicationId,
+      dealId,
+      contactId,
+      conversationId,
+      webhookId.trim(),
+      eventType,
+      safePayloadJson,
+      now,
+    );
+
+    if (!dealId) {
+      return c.json({ ok: true, linked: false, callbackId }, 202);
+    }
+
+    if (conversationId) {
+      const summary = extractCallbackSummary(payload);
+      const systemText = summary
+        ? `Retorno da integração: ${eventType} — ${summary}`
+        : `Retorno da integração: ${eventType}`;
+      db.prepare(
+        `INSERT INTO messages (
+           id, company_id, conversation_id, direction, sender_type, body, delivery_status, metadata_json, created_at
+         ) VALUES (?, ?, ?, 'system', 'system', ?, 'sent', ?, ?)`,
+      ).run(
+        newId("msg"),
+        companyId,
+        conversationId,
+        systemText,
+        JSON.stringify({ integrationCallbackId: callbackId, eventType, dealId }),
+        now,
+      );
+    }
+
+    return c.json({
+      ok: true,
+      duplicate: false,
+      linked: true,
+      callbackId,
+      dealId,
+      conversationId,
+    });
+  });
 
   app.get("/api/health", (c) => {
     return c.json({
@@ -2193,7 +2692,14 @@ export function createApp(options: CreateAppOptions = {}) {
          ORDER BY d.updated_at DESC`,
       )
       .all(auth.companyId) as Array<Record<string, unknown>>;
-    return c.json({ deals: rows.map(mapDealRow) });
+    const summaries = loadDealIntegrationSummaries(auth.companyId);
+    return c.json({
+      deals: rows.map((r) => {
+        const deal = mapDealRow(r);
+        const summary = summaries.get(deal.id);
+        return summary ? { ...deal, integrationSummary: summary } : deal;
+      }),
+    });
   });
 
   app.post("/api/deals", async (c) => {
@@ -2335,6 +2841,149 @@ export function createApp(options: CreateAppOptions = {}) {
       auth.companyId,
     );
 
+    const wasWon = String(existing.status) === "won";
+    const transitionedToWon = !wasWon && nextStatus === "won";
+
+    let integrationPublication: {
+      status: "published" | "failed" | "paused" | "none";
+      count: number;
+      publishedCount: number;
+      failedCount: number;
+      pausedCount: number;
+      lastError: string | null;
+      callbackBaseFromRequest?: boolean;
+    } = {
+      status: "none",
+      count: 0,
+      publishedCount: 0,
+      failedCount: 0,
+      pausedCount: 0,
+      lastError: null,
+    };
+
+    if (transitionedToWon && nextClosedAt) {
+      try {
+        const integrations = db
+          .prepare(
+            `SELECT * FROM integrations
+             WHERE company_id = ? AND provider = 'nuncia'
+             ORDER BY created_at ASC`,
+          )
+          .all(auth.companyId) as Array<Record<string, unknown>>;
+
+        if (integrations.length > 0) {
+          const contact = db
+            .prepare(`SELECT id, name, phone, email FROM contacts WHERE id = ? AND company_id = ?`)
+            .get(String(existing.contact_id), auth.companyId) as
+            | { id: string; name: string; phone: string | null; email: string | null }
+            | undefined;
+
+          if (contact) {
+            const baseInfo = getPublicBaseUrl(c);
+            integrationPublication.callbackBaseFromRequest = baseInfo.fromRequestOrigin;
+
+            for (const integ of integrations) {
+              const integrationId = String(integ.id);
+              const environment = String(integ.environment) as "sandbox" | "production";
+              const envelope = buildLeadGanhoEnvelope({
+                companyId: auth.companyId,
+                integrationId,
+                environment,
+                publicBaseUrl: baseInfo.url,
+                deal: {
+                  id,
+                  title: nextTitle,
+                  valueCents: nextValue,
+                  probability: nextProb,
+                  closedAt: nextClosedAt,
+                  conversationId: existing.conversation_id
+                    ? String(existing.conversation_id)
+                    : null,
+                },
+                contact,
+              });
+
+              const existingPub = db
+                .prepare(
+                  `SELECT id, status, last_error FROM integration_publications
+                   WHERE integration_id = ? AND idempotency_key = ?`,
+                )
+                .get(integrationId, envelope.idempotency_key) as
+                | { id: string; status: string; last_error: string | null }
+                | undefined;
+
+              if (existingPub) {
+                integrationPublication.count += 1;
+                if (existingPub.status === "published") integrationPublication.publishedCount += 1;
+                else if (existingPub.status === "paused") integrationPublication.pausedCount += 1;
+                else if (existingPub.status === "failed") {
+                  integrationPublication.failedCount += 1;
+                  if (!integrationPublication.lastError && existingPub.last_error) {
+                    integrationPublication.lastError = existingPub.last_error;
+                  }
+                }
+                continue;
+              }
+
+              const pubId = newId("pub");
+              const pubNow = new Date().toISOString();
+              const isPaused = String(integ.status) === "paused";
+
+              db.prepare(
+                `INSERT INTO integration_publications (
+                   id, company_id, integration_id, deal_id, contact_id, conversation_id,
+                   event_type, event_id, idempotency_key, correlation_id, environment,
+                   payload_json, status, attempts, last_error, remote_ref, created_at, updated_at, published_at
+                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, NULL, NULL, ?, ?, NULL)`,
+              ).run(
+                pubId,
+                auth.companyId,
+                integrationId,
+                id,
+                contact.id,
+                existing.conversation_id ? String(existing.conversation_id) : null,
+                envelope.type,
+                envelope.id,
+                envelope.idempotency_key,
+                envelope.correlation_id,
+                environment,
+                JSON.stringify(envelope),
+                isPaused ? "paused" : "queued",
+                pubNow,
+                pubNow,
+              );
+
+              integrationPublication.count += 1;
+              if (isPaused) {
+                integrationPublication.pausedCount += 1;
+              } else {
+                const attempt = await executePublicationAttempt(pubId);
+                if (attempt.ok) {
+                  integrationPublication.publishedCount += 1;
+                } else {
+                  integrationPublication.failedCount += 1;
+                  if (!integrationPublication.lastError && attempt.error) {
+                    integrationPublication.lastError = attempt.error;
+                  }
+                }
+              }
+            }
+
+            if (integrationPublication.failedCount > 0) integrationPublication.status = "failed";
+            else if (integrationPublication.publishedCount > 0)
+              integrationPublication.status = "published";
+            else if (integrationPublication.pausedCount > 0)
+              integrationPublication.status = "paused";
+          }
+        }
+      } catch (err) {
+        integrationPublication.status = "failed";
+        integrationPublication.failedCount = Math.max(1, integrationPublication.failedCount);
+        integrationPublication.lastError =
+          err instanceof Error ? err.message.slice(0, 200) : "Erro ao publicar evento";
+      }
+    }
+
     const row = db
       .prepare(
         `SELECT d.*, s.name AS stage_name, ct.name AS contact_name
@@ -2344,7 +2993,451 @@ export function createApp(options: CreateAppOptions = {}) {
          WHERE d.id = ?`,
       )
       .get(id) as Record<string, unknown>;
-    return c.json({ deal: mapDealRow(row) });
+    const summary = loadDealIntegrationSummaries(auth.companyId).get(id);
+    const deal = summary ? { ...mapDealRow(row), integrationSummary: summary } : mapDealRow(row);
+    return c.json({ deal, integrationPublication });
+  });
+
+  app.get("/api/deals/:id/integration-events", (c) => {
+    const auth = c.get("auth");
+    const dealId = c.req.param("id");
+    const deal = db
+      .prepare(`SELECT id FROM deals WHERE id = ? AND company_id = ?`)
+      .get(dealId, auth.companyId);
+    if (!deal) return c.json({ error: "Negócio não encontrado" }, 404);
+
+    const pubs = db
+      .prepare(
+        `SELECT p.*, d.title AS deal_title
+         FROM integration_publications p
+         LEFT JOIN deals d ON d.id = p.deal_id
+         WHERE p.company_id = ? AND p.deal_id = ?
+         ORDER BY p.created_at DESC`,
+      )
+      .all(auth.companyId, dealId) as Array<Record<string, unknown>>;
+
+    const cbs = db
+      .prepare(
+        `SELECT cb.*, d.title AS deal_title
+         FROM integration_callbacks cb
+         LEFT JOIN deals d ON d.id = cb.deal_id
+         WHERE cb.company_id = ? AND cb.deal_id = ?
+         ORDER BY cb.received_at DESC`,
+      )
+      .all(auth.companyId, dealId) as Array<Record<string, unknown>>;
+
+    return c.json({
+      publications: pubs.map(mapPublicationRow),
+      callbacks: cbs.map(mapCallbackRow),
+    });
+  });
+
+  // ---- Ecosystem Integrations (Nuncia) ----
+  app.get("/api/integrations", (c) => {
+    const denied = requireRole(c, ["admin", "supervisor"]);
+    if (denied) return denied;
+    const auth = c.get("auth");
+    const baseInfo = getPublicBaseUrl(c);
+    let encryptionConfigured = false;
+    try {
+      resolveEncryptionKey(env);
+      encryptionConfigured = true;
+    } catch {
+      encryptionConfigured = false;
+    }
+
+    const rows = db
+      .prepare(
+        `SELECT * FROM integrations WHERE company_id = ? ORDER BY environment ASC, created_at ASC`,
+      )
+      .all(auth.companyId) as Array<Record<string, unknown>>;
+
+    return c.json({
+      encryptionConfigured,
+      publicBaseUrlConfigured: Boolean(env.PUBLIC_BASE_URL?.trim()),
+      integrations: rows.map((r) => mapIntegrationRow(r, baseInfo.url)),
+    });
+  });
+
+  app.post("/api/integrations", async (c) => {
+    const denied = requireRole(c, ["admin"]);
+    if (denied) return denied;
+    const auth = c.get("auth");
+
+    let key: Buffer;
+    try {
+      key = resolveEncryptionKey(env);
+    } catch (err) {
+      return c.json(
+        {
+          error:
+            err instanceof EncryptionKeyError
+              ? err.message
+              : "INTEGRATIONS_ENCRYPTION_KEY inválida ou ausente",
+          code: "ENCRYPTION_KEY_MISSING",
+        },
+        400,
+      );
+    }
+
+    const body = (await c.req.json().catch(() => ({}))) as {
+      provider?: string;
+      environment?: string;
+      baseUrl?: string;
+      apiKey?: string;
+      callbackSecret?: string;
+    };
+
+    const provider = body.provider || "nuncia";
+    if (provider !== "nuncia") {
+      return c.json({ error: "Provedor de integração não suportado" }, 400);
+    }
+    if (body.environment !== "sandbox" && body.environment !== "production") {
+      return c.json({ error: "Ambiente deve ser sandbox ou production" }, 400);
+    }
+    const environment = body.environment;
+
+    const urlCheck = validateIntegrationBaseUrl(body.baseUrl || "", environment);
+    if (!urlCheck.ok) {
+      return c.json({ error: urlCheck.error }, 400);
+    }
+
+    const apiKey = (body.apiKey || "").trim();
+    if (apiKey.length < 8) {
+      return c.json({ error: "API key obrigatória (mínimo 8 caracteres)" }, 400);
+    }
+
+    const existing = db
+      .prepare(
+        `SELECT id FROM integrations WHERE company_id = ? AND provider = ? AND environment = ?`,
+      )
+      .get(auth.companyId, provider, environment);
+    if (existing) {
+      return c.json({ error: `Integração Nuncia (${environment}) já configurada` }, 409);
+    }
+
+    const providedCallbackSecret = (body.callbackSecret || "").trim();
+    const generatedCallbackSecret = providedCallbackSecret ? null : generateCallbackSecret();
+    const effectiveCallbackSecret = providedCallbackSecret || generatedCallbackSecret!;
+
+    const apiKeyCiphertext = encryptSecret(apiKey, key);
+    const apiKeyLast4 = extractLast4(apiKey);
+    const callbackSecretCiphertext = encryptSecret(effectiveCallbackSecret, key);
+
+    const id = newId("int");
+    const now = new Date().toISOString();
+
+    db.prepare(
+      `INSERT INTO integrations (
+         id, company_id, provider, base_url, environment,
+         api_key_ciphertext, api_key_last4, callback_secret_ciphertext,
+         status, created_at, updated_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?)`,
+    ).run(
+      id,
+      auth.companyId,
+      provider,
+      urlCheck.normalized,
+      environment,
+      apiKeyCiphertext,
+      apiKeyLast4,
+      callbackSecretCiphertext,
+      now,
+      now,
+    );
+
+    const row = db.prepare(`SELECT * FROM integrations WHERE id = ?`).get(id) as Record<
+      string,
+      unknown
+    >;
+    const baseInfo = getPublicBaseUrl(c);
+
+    return c.json(
+      {
+        integration: mapIntegrationRow(row, baseInfo.url),
+        callbackSecret: generatedCallbackSecret,
+      },
+      201,
+    );
+  });
+
+  app.patch("/api/integrations/:id", async (c) => {
+    const denied = requireRole(c, ["admin"]);
+    if (denied) return denied;
+    const auth = c.get("auth");
+    const id = c.req.param("id");
+
+    const existing = db
+      .prepare(`SELECT * FROM integrations WHERE id = ? AND company_id = ?`)
+      .get(id, auth.companyId) as Record<string, unknown> | undefined;
+    if (!existing) return c.json({ error: "Integração não encontrada" }, 404);
+
+    const body = (await c.req.json().catch(() => ({}))) as {
+      baseUrl?: string;
+      environment?: string;
+      apiKey?: string;
+      callbackSecret?: string;
+      status?: "active" | "paused";
+    };
+
+    const currentEnv = String(existing.environment) as "sandbox" | "production";
+    if (body.environment && body.environment !== currentEnv) {
+      return c.json({ error: "O ambiente de uma integração existente não pode ser alterado" }, 400);
+    }
+
+    let nextBaseUrl = String(existing.base_url);
+    if (body.baseUrl !== undefined) {
+      const urlCheck = validateIntegrationBaseUrl(body.baseUrl, currentEnv);
+      if (!urlCheck.ok) return c.json({ error: urlCheck.error }, 400);
+      nextBaseUrl = urlCheck.normalized;
+    }
+
+    let nextApiKeyCipher = String(existing.api_key_ciphertext);
+    let nextApiKeyLast4 = String(existing.api_key_last4);
+    let nextCallbackCipher = String(existing.callback_secret_ciphertext);
+
+    const newApiKey = (body.apiKey || "").trim();
+    const newCallbackSecret = (body.callbackSecret || "").trim();
+    if (newApiKey || newCallbackSecret) {
+      let key: Buffer;
+      try {
+        key = resolveEncryptionKey(env);
+      } catch (err) {
+        return c.json(
+          {
+            error:
+              err instanceof EncryptionKeyError
+                ? err.message
+                : "INTEGRATIONS_ENCRYPTION_KEY inválida ou ausente",
+            code: "ENCRYPTION_KEY_MISSING",
+          },
+          400,
+        );
+      }
+      if (newApiKey) {
+        if (newApiKey.length < 8) {
+          return c.json({ error: "API key deve ter no mínimo 8 caracteres" }, 400);
+        }
+        nextApiKeyCipher = encryptSecret(newApiKey, key);
+        nextApiKeyLast4 = extractLast4(newApiKey);
+      }
+      if (newCallbackSecret) {
+        if (newCallbackSecret.length < 8) {
+          return c.json({ error: "Segredo de callback deve ter no mínimo 8 caracteres" }, 400);
+        }
+        nextCallbackCipher = encryptSecret(newCallbackSecret, key);
+      }
+    }
+
+    const nextStatus =
+      body.status === "active" || body.status === "paused" ? body.status : String(existing.status);
+    const now = new Date().toISOString();
+
+    db.prepare(
+      `UPDATE integrations
+       SET base_url = ?, api_key_ciphertext = ?, api_key_last4 = ?,
+           callback_secret_ciphertext = ?, status = ?, updated_at = ?
+       WHERE id = ? AND company_id = ?`,
+    ).run(
+      nextBaseUrl,
+      nextApiKeyCipher,
+      nextApiKeyLast4,
+      nextCallbackCipher,
+      nextStatus,
+      now,
+      id,
+      auth.companyId,
+    );
+
+    const updated = db.prepare(`SELECT * FROM integrations WHERE id = ?`).get(id) as Record<
+      string,
+      unknown
+    >;
+    const baseInfo = getPublicBaseUrl(c);
+    return c.json({ integration: mapIntegrationRow(updated, baseInfo.url) });
+  });
+
+  app.post("/api/integrations/:id/test", async (c) => {
+    const denied = requireRole(c, ["admin"]);
+    if (denied) return denied;
+    const auth = c.get("auth");
+    const id = c.req.param("id");
+
+    const existing = db
+      .prepare(`SELECT * FROM integrations WHERE id = ? AND company_id = ?`)
+      .get(id, auth.companyId) as Record<string, unknown> | undefined;
+    if (!existing) return c.json({ error: "Integração não encontrada" }, 404);
+
+    const result = await testNunciaDiscovery({
+      baseUrl: String(existing.base_url),
+      fetchImpl: integrationFetch,
+    });
+    const now = new Date().toISOString();
+    const status = result.ok ? "ok" : "failed";
+    const errText = result.ok ? null : result.error;
+
+    db.prepare(
+      `UPDATE integrations
+       SET last_test_at = ?, last_test_status = ?, last_test_error = ?, updated_at = ?
+       WHERE id = ? AND company_id = ?`,
+    ).run(now, status, errText, now, id, auth.companyId);
+
+    const updated = db.prepare(`SELECT * FROM integrations WHERE id = ?`).get(id) as Record<
+      string,
+      unknown
+    >;
+    const baseInfo = getPublicBaseUrl(c);
+
+    return c.json({
+      ok: result.ok,
+      discoveredName: result.ok ? result.discoveredName : null,
+      error: errText,
+      integration: mapIntegrationRow(updated, baseInfo.url),
+    });
+  });
+
+  app.post("/api/integrations/:id/pause", (c) => {
+    const denied = requireRole(c, ["admin"]);
+    if (denied) return denied;
+    const auth = c.get("auth");
+    const id = c.req.param("id");
+    const now = new Date().toISOString();
+
+    const res = db
+      .prepare(
+        `UPDATE integrations SET status = 'paused', updated_at = ?
+         WHERE id = ? AND company_id = ?`,
+      )
+      .run(now, id, auth.companyId);
+    if (res.changes === 0) return c.json({ error: "Integração não encontrada" }, 404);
+
+    const updated = db.prepare(`SELECT * FROM integrations WHERE id = ?`).get(id) as Record<
+      string,
+      unknown
+    >;
+    const baseInfo = getPublicBaseUrl(c);
+    return c.json({ integration: mapIntegrationRow(updated, baseInfo.url) });
+  });
+
+  app.post("/api/integrations/:id/resume", async (c) => {
+    const denied = requireRole(c, ["admin"]);
+    if (denied) return denied;
+    const auth = c.get("auth");
+    const id = c.req.param("id");
+    const now = new Date().toISOString();
+
+    const res = db
+      .prepare(
+        `UPDATE integrations SET status = 'active', updated_at = ?
+         WHERE id = ? AND company_id = ?`,
+      )
+      .run(now, id, auth.companyId);
+    if (res.changes === 0) return c.json({ error: "Integração não encontrada" }, 404);
+
+    const pending = db
+      .prepare(
+        `SELECT id FROM integration_publications
+         WHERE company_id = ? AND integration_id = ? AND status IN ('paused', 'queued')
+         ORDER BY created_at ASC`,
+      )
+      .all(auth.companyId, id) as Array<{ id: string }>;
+
+    let publishedCount = 0;
+    let failedCount = 0;
+    for (const p of pending) {
+      const attempt = await executePublicationAttempt(p.id);
+      if (attempt.ok) publishedCount += 1;
+      else failedCount += 1;
+    }
+
+    const updated = db.prepare(`SELECT * FROM integrations WHERE id = ?`).get(id) as Record<
+      string,
+      unknown
+    >;
+    const baseInfo = getPublicBaseUrl(c);
+    return c.json({
+      integration: mapIntegrationRow(updated, baseInfo.url),
+      retried: pending.length,
+      publishedCount,
+      failedCount,
+    });
+  });
+
+  app.get("/api/integrations/:id/publications", (c) => {
+    const denied = requireRole(c, ["admin", "supervisor"]);
+    if (denied) return denied;
+    const auth = c.get("auth");
+    const id = c.req.param("id");
+
+    const integ = db
+      .prepare(`SELECT id FROM integrations WHERE id = ? AND company_id = ?`)
+      .get(id, auth.companyId);
+    if (!integ) return c.json({ error: "Integração não encontrada" }, 404);
+
+    const pubs = db
+      .prepare(
+        `SELECT p.*, d.title AS deal_title
+         FROM integration_publications p
+         LEFT JOIN deals d ON d.id = p.deal_id
+         WHERE p.company_id = ? AND p.integration_id = ?
+         ORDER BY p.created_at DESC
+         LIMIT 100`,
+      )
+      .all(auth.companyId, id) as Array<Record<string, unknown>>;
+
+    const cbs = db
+      .prepare(
+        `SELECT cb.*, d.title AS deal_title
+         FROM integration_callbacks cb
+         LEFT JOIN deals d ON d.id = cb.deal_id
+         WHERE cb.company_id = ? AND cb.integration_id = ?
+         ORDER BY cb.received_at DESC
+         LIMIT 100`,
+      )
+      .all(auth.companyId, id) as Array<Record<string, unknown>>;
+
+    return c.json({
+      publications: pubs.map(mapPublicationRow),
+      callbacks: cbs.map(mapCallbackRow),
+    });
+  });
+
+  app.post("/api/integrations/publications/:id/resend", async (c) => {
+    const denied = requireRole(c, ["admin"]);
+    if (denied) return denied;
+    const auth = c.get("auth");
+    const pubId = c.req.param("id");
+
+    const pub = db
+      .prepare(
+        `SELECT p.*, d.title AS deal_title
+         FROM integration_publications p
+         LEFT JOIN deals d ON d.id = p.deal_id
+         WHERE p.id = ? AND p.company_id = ?`,
+      )
+      .get(pubId, auth.companyId) as Record<string, unknown> | undefined;
+    if (!pub) return c.json({ error: "Publicação não encontrada" }, 404);
+
+    if (String(pub.status) === "published") {
+      return c.json({
+        publication: mapPublicationRow(pub),
+        alreadyPublished: true,
+      });
+    }
+
+    await executePublicationAttempt(pubId);
+    const updated = db
+      .prepare(
+        `SELECT p.*, d.title AS deal_title
+         FROM integration_publications p
+         LEFT JOIN deals d ON d.id = p.deal_id
+         WHERE p.id = ?`,
+      )
+      .get(pubId) as Record<string, unknown>;
+    return c.json({
+      publication: mapPublicationRow(updated),
+      alreadyPublished: false,
+    });
   });
 
   // ---- Tasks ----
