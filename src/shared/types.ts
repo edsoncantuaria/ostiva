@@ -314,3 +314,17 @@ export interface DealIntegrationSummary {
   lastEventType: string | null;
   lastError: string | null;
 }
+
+export type ModuleApiScope = "module:read";
+
+export interface ModuleApiKeyItem {
+  id: string;
+  companyId: string;
+  name: string;
+  environment: IntegrationEnvironment;
+  keyLast4: string;
+  scope: ModuleApiScope;
+  revokedAt: string | null;
+  lastUsedAt: string | null;
+  createdAt: string;
+}

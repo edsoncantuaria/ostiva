@@ -170,6 +170,20 @@ const sig = crypto
 // Compare `v1,${sig}` with `webhook-signature` using timingSafeEqual
 ```
 
+### Module API for the unified shell (`module:read`)
+
+The unified view is a separate coupled system; Ostiva stays complete on its own and exposes a scoped read-only module API for that shell. Integration is never a crutch: without any integration or module key configured, the full CRM journey (contacts, conversations, won deals, tasks, reports) works without friction, and the Integrations screen shows a guided empty state.
+
+- **Keys** — an admin creates module keys in **Integrations** (name + sandbox/production). The key (`ostmod_...`) is shown **once** at creation and stored only as a SHA-256 hash with its last 4 characters for identification; it can be revoked at any time. Listings never return the key or its hash. Scope is `module:read` only.
+- **Auth** — `Authorization: Bearer <module-key>` (no session). Invalid or revoked keys return `401`; every response is isolated to the key's company.
+- **Endpoints** — `GET /api/modulo/negocios-ganhos?since=<ISO>&limit=<n>` (won deals with contact, integration status and latest callback), `GET /api/modulo/negocios/:id` (detail with publications and callbacks, no secrets), `GET /api/modulo/leads?limit=<n>` (recent leads with their latest deal, for shell search) and `GET /api/modulo/integracoes/status` (configured integrations, publication counters, recent failures and callbacks). `limit` is capped at 100; an invalid `since` returns a clear `400`.
+- **Discovery** — `GET /.well-known/ecossistema.json` declares `module_api` with scope, auth and endpoints.
+
+```bash
+curl -H "Authorization: Bearer $OSTIVA_MODULE_KEY" \
+  "https://ostiva.example.com/api/modulo/negocios-ganhos?limit=20"
+```
+
 ## Demo data
 
 ```bash

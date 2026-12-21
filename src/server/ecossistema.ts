@@ -8,6 +8,8 @@ const DEFAULT_TIMEOUT_MS = 8000;
 const DEFAULT_WEBHOOK_TOLERANCE_SECONDS = 300;
 
 export const ECOSSISTEMA_SCOPE = "events:publish" as const;
+export const MODULE_API_SCOPE = "module:read" as const;
+export const MODULE_KEY_PREFIX = "ostmod_" as const;
 
 export interface LeadGanhoEnvelope {
   id: string;
@@ -48,6 +50,11 @@ export interface WellKnownPayload {
   version: 1;
   emits: string[];
   consumes: string[];
+  contract_roadmap: {
+    emits: string[];
+    consumes: string[];
+    note: string;
+  };
   environments: IntegrationEnvironment[];
   endpoints: {
     status_callback: string;
@@ -56,6 +63,11 @@ export interface WellKnownPayload {
   auth: {
     publish: string;
     callback: string;
+  };
+  module_api: {
+    scope: "module:read";
+    auth: string;
+    endpoints: string[];
   };
 }
 
@@ -112,6 +124,14 @@ export function decryptSecret(encoded: string, key: Buffer): string {
 
 export function generateCallbackSecret(): string {
   return `whsec_${crypto.randomBytes(32).toString("base64")}`;
+}
+
+export function generateModuleApiKey(): string {
+  return `${MODULE_KEY_PREFIX}${crypto.randomBytes(24).toString("hex")}`;
+}
+
+export function hashModuleApiKey(rawKey: string): string {
+  return crypto.createHash("sha256").update(rawKey, "utf8").digest("hex");
 }
 
 export function extractLast4(secret: string): string {
@@ -234,20 +254,13 @@ export function buildWellKnownPayload(): WellKnownPayload {
     name: "ostiva",
     contract_version: 1,
     version: 1,
-    emits: [
-      "lead.criado",
-      "lead.ganho",
-      "lead.perdido",
-      "conversa.transferida",
-      "conversa.resolvida",
-    ],
-    consumes: [
-      "proposta.aceita",
-      "cobranca.paga",
-      "pedido.criado",
-      "tarefa.concluida",
-      "followup.criado",
-    ],
+    emits: ["lead.ganho"],
+    consumes: ["followup.criado"],
+    contract_roadmap: {
+      emits: ["lead.criado", "lead.perdido", "conversa.transferida", "conversa.resolvida"],
+      consumes: ["proposta.aceita", "cobranca.paga", "pedido.criado", "tarefa.concluida"],
+      note: "Publicação ativa nesta frente é somente lead.ganho (com retorno assinado em status_callback); demais eventos são declaração de contrato/roteiro.",
+    },
     environments: ["sandbox", "production"],
     endpoints: {
       status_callback: "/api/integrations/callback/:integrationId",
@@ -256,6 +269,16 @@ export function buildWellKnownPayload(): WellKnownPayload {
     auth: {
       publish: "api-key escopada events:publish no barramento",
       callback: "assinatura Standard Webhooks",
+    },
+    module_api: {
+      scope: MODULE_API_SCOPE,
+      auth: "bearer api key mostrada uma vez, guardada com hash",
+      endpoints: [
+        "/api/modulo/negocios-ganhos",
+        "/api/modulo/negocios/:id",
+        "/api/modulo/leads",
+        "/api/modulo/integracoes/status",
+      ],
     },
   };
 }

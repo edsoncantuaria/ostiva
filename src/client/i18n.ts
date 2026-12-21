@@ -336,6 +336,26 @@ export interface Dictionary {
     toastResentOk: string;
     toastResentFailed: string;
     toastAlreadyPublished: string;
+    moduleKeysTitle: string;
+    moduleKeysSubtitle: string;
+    moduleKeysCreateCta: string;
+    moduleKeysEmpty: string;
+    moduleKeyNameLabel: string;
+    moduleKeyNamePlaceholder: string;
+    moduleKeyColName: string;
+    moduleKeyColKey: string;
+    moduleKeyColScope: string;
+    moduleKeyColLastUsed: string;
+    moduleKeyStatusActive: string;
+    moduleKeyStatusRevoked: string;
+    moduleKeyNeverUsed: string;
+    moduleKeyRevoke: string;
+    moduleKeyRevokeConfirm: string;
+    moduleKeyModalTitle: string;
+    moduleKeyOnceModalTitle: string;
+    moduleKeyOnceModalWarning: string;
+    moduleKeyToastCreated: string;
+    moduleKeyToastRevoked: string;
   };
   webchat: {
     title: string;
@@ -703,6 +723,29 @@ export const dictionaries: Record<Locale, Dictionary> = {
       toastResentOk: "Evento republicado com o mesmo idempotency_key.",
       toastResentFailed: "Reenvio falhou. Verifique o motivo no log e tente novamente.",
       toastAlreadyPublished: "Evento já publicado anteriormente; nenhum envio duplicado foi feito.",
+      moduleKeysTitle: "Chaves de módulo (API da casca)",
+      moduleKeysSubtitle:
+        "Credenciais de leitura (module:read) para a casca externa consultar negócios ganhos, leads e estado das integrações. Guardadas apenas com hash SHA-256.",
+      moduleKeysCreateCta: "Nova chave de módulo",
+      moduleKeysEmpty:
+        "Nenhuma chave de módulo criada. Gere uma chave para permitir leitura pela casca externa via Authorization: Bearer.",
+      moduleKeyNameLabel: "Nome da chave",
+      moduleKeyNamePlaceholder: "Ex.: Casca unificada — produção",
+      moduleKeyColName: "Nome",
+      moduleKeyColKey: "Chave",
+      moduleKeyColScope: "Escopo",
+      moduleKeyColLastUsed: "Último uso",
+      moduleKeyStatusActive: "Ativa",
+      moduleKeyStatusRevoked: "Revogada",
+      moduleKeyNeverUsed: "Nunca usada",
+      moduleKeyRevoke: "Revogar",
+      moduleKeyRevokeConfirm: "Confirmar revogação",
+      moduleKeyModalTitle: "Criar chave de módulo",
+      moduleKeyOnceModalTitle: "Chave de módulo gerada",
+      moduleKeyOnceModalWarning:
+        "Copie e guarde esta chave agora. O valor completo é exibido uma única vez e armazenado apenas como hash SHA-256.",
+      moduleKeyToastCreated: "Chave de módulo criada. Copie o valor antes de fechar o modal.",
+      moduleKeyToastRevoked: "Chave de módulo revogada. Requisições com ela receberão 401.",
     },
     webchat: {
       title: "Atendimento online",
@@ -1066,6 +1109,29 @@ export const dictionaries: Record<Locale, Dictionary> = {
       toastResentOk: "Event republished with the same idempotency_key.",
       toastResentFailed: "Resend failed. Review the error in the log and try again.",
       toastAlreadyPublished: "Event was already published; no duplicate request was sent.",
+      moduleKeysTitle: "Module keys (shell API)",
+      moduleKeysSubtitle:
+        "Read-only credentials (module:read) for the external unified shell to query won deals, leads and integration status. Stored only as SHA-256 hash.",
+      moduleKeysCreateCta: "New module key",
+      moduleKeysEmpty:
+        "No module keys created. Generate a key to allow the external shell to read via Authorization: Bearer.",
+      moduleKeyNameLabel: "Key name",
+      moduleKeyNamePlaceholder: "e.g. Unified shell — production",
+      moduleKeyColName: "Name",
+      moduleKeyColKey: "Key",
+      moduleKeyColScope: "Scope",
+      moduleKeyColLastUsed: "Last used",
+      moduleKeyStatusActive: "Active",
+      moduleKeyStatusRevoked: "Revoked",
+      moduleKeyNeverUsed: "Never used",
+      moduleKeyRevoke: "Revoke",
+      moduleKeyRevokeConfirm: "Confirm revoke",
+      moduleKeyModalTitle: "Create module key",
+      moduleKeyOnceModalTitle: "Module key generated",
+      moduleKeyOnceModalWarning:
+        "Copy and store this key now. The full value is displayed once and stored only as a SHA-256 hash.",
+      moduleKeyToastCreated: "Module key created. Copy the value before closing the modal.",
+      moduleKeyToastRevoked: "Module key revoked. Requests using it will receive 401.",
     },
     webchat: {
       title: "Live support",
@@ -1433,6 +1499,29 @@ export const dictionaries: Record<Locale, Dictionary> = {
       toastResentOk: "Evento republicado con el mismo idempotency_key.",
       toastResentFailed: "El reenvío falló. Revise el motivo en el registro e intente nuevamente.",
       toastAlreadyPublished: "El evento ya había sido publicado; no se realizó un envío duplicado.",
+      moduleKeysTitle: "Claves de módulo (API de la carcasa)",
+      moduleKeysSubtitle:
+        "Credenciales de solo lectura (module:read) para que la carcasa externa consulte negocios ganados, leads y estado de integraciones. Guardadas solo con hash SHA-256.",
+      moduleKeysCreateCta: "Nueva clave de módulo",
+      moduleKeysEmpty:
+        "Sin claves de módulo creadas. Genere una clave para permitir lectura desde la carcasa externa vía Authorization: Bearer.",
+      moduleKeyNameLabel: "Nombre de la clave",
+      moduleKeyNamePlaceholder: "Ej.: Carcasa unificada — producción",
+      moduleKeyColName: "Nombre",
+      moduleKeyColKey: "Clave",
+      moduleKeyColScope: "Alcance",
+      moduleKeyColLastUsed: "Último uso",
+      moduleKeyStatusActive: "Activa",
+      moduleKeyStatusRevoked: "Revocada",
+      moduleKeyNeverUsed: "Nunca usada",
+      moduleKeyRevoke: "Revocar",
+      moduleKeyRevokeConfirm: "Confirmar revocación",
+      moduleKeyModalTitle: "Crear clave de módulo",
+      moduleKeyOnceModalTitle: "Clave de módulo generada",
+      moduleKeyOnceModalWarning:
+        "Copie y guarde esta clave ahora. El valor completo se muestra una sola vez y se almacena únicamente como hash SHA-256.",
+      moduleKeyToastCreated: "Clave de módulo creada. Copie el valor antes de cerrar el modal.",
+      moduleKeyToastRevoked: "Clave de módulo revocada. Las solicitudes con ella recibirán 401.",
     },
     webchat: {
       title: "Atención en línea",

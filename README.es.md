@@ -170,6 +170,20 @@ const sig = crypto
 // Comparar `v1,${sig}` con `webhook-signature` usando timingSafeEqual
 ```
 
+### API de módulo para la carcasa de visión única (`module:read`)
+
+La visión única es un sistema nuevo acoplado; Ostiva sigue completo por sí solo y expone una API de módulo con alcance, de solo lectura, para esa carcasa. La integración nunca es una muleta: sin ninguna integración ni clave de módulo configurada, el recorrido completo del CRM (contactos, conversaciones, negocios ganados, tareas, informes) funciona sin fricción, y la pantalla Integraciones muestra un estado vacío guiado.
+
+- **Claves** — un admin crea claves de módulo en **Integraciones** (nombre + sandbox/producción). La clave (`ostmod_...`) se muestra **una vez** al crearla y se guarda solo con hash SHA-256 y los últimos 4 caracteres para identificación; puede revocarse en cualquier momento. Los listados nunca devuelven la clave ni su hash. Alcance único: `module:read`.
+- **Autenticación** — `Authorization: Bearer <clave-de-módulo>` (sin sesión). Una clave inválida o revocada devuelve `401`; cada respuesta está aislada a la empresa de la clave.
+- **Endpoints** — `GET /api/modulo/negocios-ganhos?since=<ISO>&limit=<n>` (negocios ganados con contacto, estado de integración y último retorno), `GET /api/modulo/negocios/:id` (detalle con publicaciones y retornos, sin secretos), `GET /api/modulo/leads?limit=<n>` (leads recientes con su negocio más reciente, para la búsqueda de la carcasa) y `GET /api/modulo/integracoes/status` (integraciones configuradas, contadores de publicación, fallos y retornos recientes). `limit` tiene un máximo de 100; un `since` inválido devuelve un `400` claro.
+- **Descubrimiento** — `GET /.well-known/ecossistema.json` declara `module_api` con alcance, autenticación y endpoints.
+
+```bash
+curl -H "Authorization: Bearer $OSTIVA_MODULE_KEY" \
+  "https://ostiva.example.com/api/modulo/negocios-ganhos?limit=20"
+```
+
 ## Datos de demostración
 
 ```bash

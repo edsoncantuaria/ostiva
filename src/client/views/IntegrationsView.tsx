@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   AlertTriangle,
+  Ban,
   CheckCircle2,
   Clock,
   Copy,
+  KeyRound,
   PauseCircle,
   PlayCircle,
   PlugZap,
@@ -18,6 +20,7 @@ import type {
   IntegrationItem,
   IntegrationPublicationItem,
   Locale,
+  ModuleApiKeyItem,
   User,
 } from "@shared/types";
 import { apiFetch, ApiError } from "../api";
@@ -60,20 +63,32 @@ export function IntegrationsView({
   const [testingId, setTestingId] = useState<string | null>(null);
   const [resendingId, setResendingId] = useState<string | null>(null);
 
+  // Module API keys (for external shell)
+  const [moduleKeys, setModuleKeys] = useState<ModuleApiKeyItem[]>([]);
+  const [moduleKeyFormOpen, setModuleKeyFormOpen] = useState(false);
+  const [moduleKeyName, setModuleKeyName] = useState("");
+  const [moduleKeyEnv, setModuleKeyEnv] = useState<IntegrationEnvironment>("sandbox");
+  const [savingModuleKey, setSavingModuleKey] = useState(false);
+  const [generatedModuleKey, setGeneratedModuleKey] = useState<string | null>(null);
+
   const load = useCallback(async () => {
     if (!canRead) {
       setLoading(false);
       return;
     }
     try {
-      const res = await apiFetch<{
-        encryptionConfigured: boolean;
-        publicBaseUrlConfigured: boolean;
-        integrations: IntegrationItem[];
-      }>("/api/integrations");
+      const [res, keysRes] = await Promise.all([
+        apiFetch<{
+          encryptionConfigured: boolean;
+          publicBaseUrlConfigured: boolean;
+          integrations: IntegrationItem[];
+        }>("/api/integrations"),
+        apiFetch<{ keys: ModuleApiKeyItem[] }>("/api/module-keys"),
+      ]);
       setEncryptionConfigured(res.encryptionConfigured);
       setPublicBaseUrlConfigured(res.publicBaseUrlConfigured);
       setIntegrations(res.integrations);
+      setModuleKeys(keysRes.keys);
 
       if (res.integrations.length > 0) {
         const logs = await Promise.all(
@@ -247,6 +262,43 @@ export function IntegrationsView({
   const copyText = (text: string) => {
     void navigator.clipboard?.writeText(text);
     onToast(dict.common.copied);
+  };
+
+  const openCreateModuleKeyModal = () => {
+    setModuleKeyName("");
+    setModuleKeyEnv("sandbox");
+    setModuleKeyFormOpen(true);
+  };
+
+  const handleCreateModuleKey = async () => {
+    setSavingModuleKey(true);
+    try {
+      const res = await apiFetch<{ key: ModuleApiKeyItem; apiKey: string }>("/api/module-keys", {
+        method: "POST",
+        body: {
+          name: moduleKeyName.trim(),
+          environment: moduleKeyEnv,
+        },
+      });
+      setModuleKeyFormOpen(false);
+      setGeneratedModuleKey(res.apiKey);
+      onToast(dict.integrations.moduleKeyToastCreated);
+      await load();
+    } catch (err) {
+      onToast(err instanceof ApiError ? err.message : dict.auth.errorGeneric, true);
+    } finally {
+      setSavingModuleKey(false);
+    }
+  };
+
+  const handleRevokeModuleKey = async (keyItem: ModuleApiKeyItem) => {
+    try {
+      await apiFetch(`/api/module-keys/${keyItem.id}/revoke`, { method: "POST" });
+      onToast(dict.integrations.moduleKeyToastRevoked);
+      await load();
+    } catch (err) {
+      onToast(err instanceof ApiError ? err.message : dict.auth.errorGeneric, true);
+    }
   };
 
   const renderPubStatus = (status: IntegrationPublicationItem["status"]) => {
@@ -614,6 +666,112 @@ export function IntegrationsView({
             {renderCard("production", prodInteg)}
           </div>
 
+          <div
+            style={{ display: "flex", flexDirection: "column", gap: 10 }}
+            data-testid="module-keys-section"
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "flex-start",
+                gap: 10,
+                flexWrap: "wrap",
+              }}
+            >
+              <div>
+                <h2 style={{ fontSize: 16, display: "flex", alignItems: "center", gap: 7 }}>
+                  <KeyRound size={15} style={{ color: "var(--primary)", flexShrink: 0 }} />
+                  <span>{dict.integrations.moduleKeysTitle}</span>
+                </h2>
+                <div style={{ fontSize: 12, color: "var(--ink-muted)", marginTop: 2 }}>
+                  {dict.integrations.moduleKeysSubtitle}
+                </div>
+              </div>
+              {isAdmin && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={openCreateModuleKeyModal}
+                  data-testid="module-key-create-btn"
+                >
+                  <KeyRound size={13} />
+                  <span>{dict.integrations.moduleKeysCreateCta}</span>
+                </Button>
+              )}
+            </div>
+
+            {moduleKeys.length === 0 ? (
+              <div
+                className="card"
+                style={{ padding: 18, fontSize: 13, color: "var(--ink-muted)" }}
+                data-testid="module-keys-empty"
+              >
+                {dict.integrations.moduleKeysEmpty}
+              </div>
+            ) : (
+              <div className="table-wrap" data-testid="module-keys-table">
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>{dict.integrations.moduleKeyColName}</th>
+                      <th>{dict.integrations.colEnvironment}</th>
+                      <th>{dict.integrations.moduleKeyColKey}</th>
+                      <th>{dict.integrations.moduleKeyColScope}</th>
+                      <th>{dict.integrations.colStatus}</th>
+                      <th>{dict.integrations.moduleKeyColLastUsed}</th>
+                      {isAdmin && <th>{dict.common.actions}</th>}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {moduleKeys.map((k) => (
+                      <tr key={k.id} data-testid={`module-key-row-${k.id}`}>
+                        <td>{k.name}</td>
+                        <td>
+                          {k.environment === "sandbox"
+                            ? dict.integrations.envSandbox
+                            : dict.integrations.envProduction}
+                        </td>
+                        <td className="mono">ostmod_••••{k.keyLast4}</td>
+                        <td className="mono">{k.scope}</td>
+                        <td>
+                          {k.revokedAt ? (
+                            <span className="badge badge-danger">
+                              <Ban size={11} />
+                              <span>{dict.integrations.moduleKeyStatusRevoked}</span>
+                            </span>
+                          ) : (
+                            <span className="badge badge-ok">
+                              <CheckCircle2 size={11} />
+                              <span>{dict.integrations.moduleKeyStatusActive}</span>
+                            </span>
+                          )}
+                        </td>
+                        <td className="num" style={{ fontSize: 12, color: "var(--ink-muted)" }}>
+                          {k.lastUsedAt
+                            ? formatDateTime(k.lastUsedAt, locale)
+                            : dict.integrations.moduleKeyNeverUsed}
+                        </td>
+                        {isAdmin && (
+                          <td>
+                            {!k.revokedAt && (
+                              <InlineConfirmButton
+                                label={dict.integrations.moduleKeyRevoke}
+                                confirmLabel={dict.integrations.moduleKeyRevokeConfirm}
+                                onConfirm={() => handleRevokeModuleKey(k)}
+                                icon={<Ban size={12} />}
+                              />
+                            )}
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             <div
               style={{
@@ -870,6 +1028,106 @@ export function IntegrationsView({
               {generatedSecret}
             </code>
             <Button variant="secondary" size="sm" onClick={() => copyText(generatedSecret)}>
+              <Copy size={13} />
+              <span>{dict.common.copy}</span>
+            </Button>
+          </div>
+        )}
+      </Modal>
+      {/* Create Module API Key Modal */}
+      <Modal
+        open={moduleKeyFormOpen}
+        title={dict.integrations.moduleKeyModalTitle}
+        onClose={() => setModuleKeyFormOpen(false)}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setModuleKeyFormOpen(false)}>
+              {dict.common.cancel}
+            </Button>
+            <Button
+              variant="primary"
+              disabled={savingModuleKey || !moduleKeyName.trim()}
+              onClick={() => void handleCreateModuleKey()}
+              data-testid="module-key-save-btn"
+            >
+              {dict.common.save}
+            </Button>
+          </>
+        }
+      >
+        <Field label={dict.integrations.moduleKeyNameLabel}>
+          <input
+            className="input"
+            value={moduleKeyName}
+            onChange={(e) => setModuleKeyName(e.target.value)}
+            placeholder={dict.integrations.moduleKeyNamePlaceholder}
+            maxLength={80}
+            data-testid="module-key-name-input"
+          />
+        </Field>
+        <Field label={dict.integrations.environmentLabel}>
+          <CustomSelect
+            value={moduleKeyEnv}
+            onChange={(val) => setModuleKeyEnv(val as IntegrationEnvironment)}
+            options={[
+              { value: "sandbox", label: dict.integrations.envSandbox },
+              { value: "production", label: dict.integrations.envProduction },
+            ]}
+            testId="module-key-env-select"
+          />
+        </Field>
+        <div style={{ fontSize: 12, color: "var(--ink-muted)" }}>
+          {dict.integrations.scopeLabel}: <code className="mono">module:read</code>
+        </div>
+      </Modal>
+
+      {/* One-time Module API Key Modal */}
+      <Modal
+        open={Boolean(generatedModuleKey)}
+        title={dict.integrations.moduleKeyOnceModalTitle}
+        onClose={() => setGeneratedModuleKey(null)}
+        footer={
+          <Button
+            variant="primary"
+            onClick={() => setGeneratedModuleKey(null)}
+            data-testid="module-key-once-close-btn"
+          >
+            {dict.common.close}
+          </Button>
+        }
+      >
+        <div
+          style={{
+            padding: 10,
+            borderRadius: 6,
+            background: "var(--warn-soft)",
+            color: "var(--warn)",
+            fontSize: 13,
+          }}
+        >
+          {dict.integrations.moduleKeyOnceModalWarning}
+        </div>
+        {generatedModuleKey && (
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 8,
+              padding: 10,
+              borderRadius: 6,
+              background: "var(--surface-subtle)",
+              border: "1px solid var(--border)",
+            }}
+          >
+            <code
+              className="mono"
+              style={{ wordBreak: "break-all" }}
+              data-testid="module-key-generated-value"
+            >
+              {generatedModuleKey}
+            </code>
+            <Button variant="secondary" size="sm" onClick={() => copyText(generatedModuleKey)}>
               <Copy size={13} />
               <span>{dict.common.copy}</span>
             </Button>

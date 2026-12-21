@@ -170,6 +170,20 @@ const sig = crypto
 // Comparar `v1,${sig}` com `webhook-signature` usando timingSafeEqual
 ```
 
+### API de módulo para a casca de visão única (`module:read`)
+
+A visão única é um sistema novo acoplado; o Ostiva segue completo sozinho e expõe uma API de módulo escopada, somente leitura, para essa casca. Integração nunca é muleta: sem nenhuma integração ou chave de módulo configurada, a jornada completa do CRM (contatos, conversas, negócios ganhos, tarefas, relatórios) funciona sem dor, e a tela Integrações mostra estado vazio guiado.
+
+- **Chaves** — admin cria chaves de módulo em **Integrações** (nome + sandbox/produção). A chave (`ostmod_...`) aparece **uma vez** na criação e fica guardada só com hash SHA-256 e os últimos 4 caracteres para identificação; pode ser revogada a qualquer momento. Listagens nunca devolvem a chave nem o hash. Escopo único: `module:read`.
+- **Autenticação** — `Authorization: Bearer <chave-de-módulo>` (sem sessão). Chave inválida ou revogada retorna `401`; toda resposta é isolada à empresa da chave.
+- **Endpoints** — `GET /api/modulo/negocios-ganhos?since=<ISO>&limit=<n>` (negócios ganhos com contato, status de integração e último retorno), `GET /api/modulo/negocios/:id` (detalhe com publicações e retornos, sem segredo), `GET /api/modulo/leads?limit=<n>` (leads recentes com negócio mais recente, para a busca da casca) e `GET /api/modulo/integracoes/status` (integrações configuradas, contadores de publicação, falhas e retornos recentes). `limit` tem teto de 100; `since` inválido retorna `400` claro.
+- **Descoberta** — `GET /.well-known/ecossistema.json` declara `module_api` com escopo, autenticação e endpoints.
+
+```bash
+curl -H "Authorization: Bearer $OSTIVA_MODULE_KEY" \
+  "https://ostiva.example.com/api/modulo/negocios-ganhos?limit=20"
+```
+
 ## Dados de demonstração
 
 ```bash

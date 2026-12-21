@@ -39,6 +39,10 @@ import {
   extractCallbackSummary,
   extractLast4,
   generateCallbackSecret,
+  generateModuleApiKey,
+  hashModuleApiKey,
+  MODULE_API_SCOPE,
+  MODULE_KEY_PREFIX,
   publishEnvelopeToNuncia,
   resolveEncryptionKey,
   testNunciaDiscovery,
@@ -58,9 +62,17 @@ interface AuthState {
   userEmail: string;
 }
 
+interface ModuleAuthState {
+  keyId: string;
+  companyId: string;
+  environment: "sandbox" | "production";
+  scope: "module:read";
+}
+
 type AppEnv = {
   Variables: {
     auth: AuthState;
+    moduleAuth: ModuleAuthState;
   };
 };
 
@@ -203,6 +215,73 @@ export function createApp(options: CreateAppOptions = {}) {
       summary,
       receivedAt: String(r.received_at),
     };
+  }
+
+  function mapModuleKeyRow(r: Record<string, unknown>) {
+    return {
+      id: String(r.id),
+      companyId: String(r.company_id),
+      name: String(r.name),
+      environment: String(r.environment) as "sandbox" | "production",
+      keyLast4: String(r.key_last4),
+      scope: String(r.scope) as "module:read",
+      revokedAt: r.revoked_at ? String(r.revoked_at) : null,
+      lastUsedAt: r.last_used_at ? String(r.last_used_at) : null,
+      createdAt: String(r.created_at),
+    };
+  }
+
+  function parseModuleLimit(
+    raw: string | undefined,
+    defaultLimit = 50,
+    maxLimit = 100,
+  ): { ok: true; value: number } | { ok: false; error: string } {
+    if (raw === undefined || raw.trim() === "") {
+      return { ok: true, value: defaultLimit };
+    }
+    const trimmed = raw.trim();
+    if (!/^\d+$/.test(trimmed)) {
+      return { ok: false, error: "Parâmetro limit inválido (use inteiro positivo até 100)" };
+    }
+    const parsed = Number.parseInt(trimmed, 10);
+    if (!Number.isFinite(parsed) || parsed < 1) {
+      return { ok: false, error: "Parâmetro limit inválido (use inteiro positivo até 100)" };
+    }
+    return { ok: true, value: Math.min(parsed, maxLimit) };
+  }
+
+  function parseModuleSince(
+    raw: string | undefined,
+  ): { ok: true; value: string | null } | { ok: false; error: string } {
+    if (raw === undefined || raw.trim() === "") {
+      return { ok: true, value: null };
+    }
+    const trimmed = raw.trim();
+    const isoRe =
+      /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}:\d{2})?)?$/;
+    if (!isoRe.test(trimmed)) {
+      return { ok: false, error: "Parâmetro since inválido (use data ISO-8601)" };
+    }
+    const ms = Date.parse(trimmed);
+    if (Number.isNaN(ms)) {
+      return { ok: false, error: "Parâmetro since inválido (use data ISO-8601)" };
+    }
+    const datePart = trimmed.slice(0, 10);
+    const [y, m, d] = datePart.split("-").map((n) => Number.parseInt(n, 10));
+    const check = new Date(Date.UTC(y, m - 1, d));
+    if (check.getUTCFullYear() !== y || check.getUTCMonth() + 1 !== m || check.getUTCDate() !== d) {
+      return { ok: false, error: "Parâmetro since inválido (data inexistente)" };
+    }
+    return { ok: true, value: new Date(ms).toISOString() };
+  }
+
+  function toModuleIntegrationStatus(
+    rawStatus: "queued" | "published" | "failed" | "paused" | "none" | undefined,
+  ): "publicado" | "falhou" | "pausado" | "sem_integracao" {
+    if (rawStatus === "published") return "publicado";
+    if (rawStatus === "failed") return "falhou";
+    if (rawStatus === "paused" || rawStatus === "queued") return "pausado";
+    return "sem_integracao";
   }
 
   async function executePublicationAttempt(publicationId: string): Promise<{
@@ -1012,6 +1091,390 @@ export function createApp(options: CreateAppOptions = {}) {
         body: m.body,
         createdAt: m.created_at,
       })),
+    });
+  });
+
+  // ---- Module API (scoped bearer key for external unified shell; no session cookie) ----
+  app.use("/api/modulo/*", async (c, next) => {
+    const authHeader = (c.req.header("authorization") || "").trim();
+    if (!authHeader.toLowerCase().startsWith("bearer ")) {
+      return c.json({ error: "Chave de módulo obrigatória (Authorization: Bearer)" }, 401);
+    }
+    const rawKey = authHeader.slice(7).trim();
+    if (!rawKey || !rawKey.startsWith(MODULE_KEY_PREFIX)) {
+      return c.json({ error: "Chave de módulo inválida" }, 401);
+    }
+    const keyHash = hashModuleApiKey(rawKey);
+    const row = db
+      .prepare(
+        `SELECT id, company_id, environment, scope, revoked_at
+         FROM module_api_keys
+         WHERE key_hash = ?`,
+      )
+      .get(keyHash) as
+      | {
+          id: string;
+          company_id: string;
+          environment: "sandbox" | "production";
+          scope: "module:read";
+          revoked_at: string | null;
+        }
+      | undefined;
+
+    if (!row || row.revoked_at) {
+      return c.json({ error: "Chave de módulo inválida ou revogada" }, 401);
+    }
+
+    const now = new Date().toISOString();
+    db.prepare(`UPDATE module_api_keys SET last_used_at = ? WHERE id = ?`).run(now, row.id);
+    c.set("moduleAuth", {
+      keyId: row.id,
+      companyId: row.company_id,
+      environment: row.environment,
+      scope: row.scope,
+    });
+    await next();
+  });
+
+  app.get("/api/modulo/negocios-ganhos", (c) => {
+    const mAuth = c.get("moduleAuth");
+    const limitRes = parseModuleLimit(c.req.query("limit"), 50, 100);
+    if (!limitRes.ok) return c.json({ error: limitRes.error }, 400);
+    const sinceRes = parseModuleSince(c.req.query("since"));
+    if (!sinceRes.ok) return c.json({ error: sinceRes.error }, 400);
+
+    const rows = sinceRes.value
+      ? (db
+          .prepare(
+            `SELECT d.id, d.title, d.value_cents, d.closed_at, d.updated_at, d.conversation_id,
+                    ct.id AS contact_id, ct.name AS contact_name, ct.phone AS contact_phone, ct.email AS contact_email
+             FROM deals d
+             JOIN contacts ct ON ct.id = d.contact_id
+             WHERE d.company_id = ? AND d.status = 'won' AND COALESCE(d.closed_at, d.updated_at) >= ?
+             ORDER BY COALESCE(d.closed_at, d.updated_at) DESC
+             LIMIT ?`,
+          )
+          .all(mAuth.companyId, sinceRes.value, limitRes.value) as Array<Record<string, unknown>>)
+      : (db
+          .prepare(
+            `SELECT d.id, d.title, d.value_cents, d.closed_at, d.updated_at, d.conversation_id,
+                    ct.id AS contact_id, ct.name AS contact_name, ct.phone AS contact_phone, ct.email AS contact_email
+             FROM deals d
+             JOIN contacts ct ON ct.id = d.contact_id
+             WHERE d.company_id = ? AND d.status = 'won'
+             ORDER BY COALESCE(d.closed_at, d.updated_at) DESC
+             LIMIT ?`,
+          )
+          .all(mAuth.companyId, limitRes.value) as Array<Record<string, unknown>>);
+
+    const summaries = loadDealIntegrationSummaries(mAuth.companyId);
+    const cbRows = db
+      .prepare(
+        `SELECT deal_id, event_type, received_at
+         FROM integration_callbacks
+         WHERE company_id = ? AND deal_id IS NOT NULL
+         ORDER BY received_at DESC`,
+      )
+      .all(mAuth.companyId) as Array<{ deal_id: string; event_type: string; received_at: string }>;
+    const lastCallbackByDeal = new Map<string, { tipo: string; recebido_em: string }>();
+    for (const cb of cbRows) {
+      if (!lastCallbackByDeal.has(cb.deal_id)) {
+        lastCallbackByDeal.set(cb.deal_id, { tipo: cb.event_type, recebido_em: cb.received_at });
+      }
+    }
+
+    const items = rows.map((r) => {
+      const dealId = String(r.id);
+      const summary = summaries.get(dealId);
+      return {
+        id: dealId,
+        titulo: String(r.title),
+        valor_cents: Number(r.value_cents),
+        moeda: "BRL" as const,
+        closed_at: r.closed_at ? String(r.closed_at) : String(r.updated_at),
+        contato: {
+          id: String(r.contact_id),
+          nome: String(r.contact_name),
+          telefone: r.contact_phone ? String(r.contact_phone) : null,
+          email: r.contact_email ? String(r.contact_email) : null,
+        },
+        conversation_id: r.conversation_id ? String(r.conversation_id) : null,
+        integracao_status: toModuleIntegrationStatus(summary?.status),
+        ultimo_retorno: lastCallbackByDeal.get(dealId) || null,
+      };
+    });
+
+    return c.json({ items, limit: limitRes.value, count: items.length });
+  });
+
+  app.get("/api/modulo/negocios/:id", (c) => {
+    const mAuth = c.get("moduleAuth");
+    const dealId = c.req.param("id");
+    const row = db
+      .prepare(
+        `SELECT d.*, s.name AS stage_name,
+                ct.name AS contact_name, ct.phone AS contact_phone, ct.email AS contact_email
+         FROM deals d
+         JOIN pipeline_stages s ON s.id = d.stage_id
+         JOIN contacts ct ON ct.id = d.contact_id
+         WHERE d.id = ? AND d.company_id = ?`,
+      )
+      .get(dealId, mAuth.companyId) as Record<string, unknown> | undefined;
+    if (!row) return c.json({ error: "Negócio não encontrado" }, 404);
+
+    let conversa: { id: string; canal: string; status: string } | null = null;
+    if (row.conversation_id) {
+      const conv = db
+        .prepare(
+          `SELECT id, channel_type, status
+           FROM conversations
+           WHERE id = ? AND company_id = ?`,
+        )
+        .get(String(row.conversation_id), mAuth.companyId) as
+        | { id: string; channel_type: string; status: string }
+        | undefined;
+      if (conv) {
+        conversa = { id: conv.id, canal: conv.channel_type, status: conv.status };
+      }
+    }
+
+    const pubs = db
+      .prepare(
+        `SELECT id, event_type, event_id, environment, status, attempts, last_error, remote_ref,
+                created_at, updated_at, published_at
+         FROM integration_publications
+         WHERE company_id = ? AND deal_id = ?
+         ORDER BY created_at DESC`,
+      )
+      .all(mAuth.companyId, dealId) as Array<Record<string, unknown>>;
+
+    const cbs = db
+      .prepare(
+        `SELECT id, event_type, webhook_id, payload_json, received_at
+         FROM integration_callbacks
+         WHERE company_id = ? AND deal_id = ?
+         ORDER BY received_at DESC`,
+      )
+      .all(mAuth.companyId, dealId) as Array<Record<string, unknown>>;
+
+    const summary = loadDealIntegrationSummaries(mAuth.companyId).get(dealId);
+
+    return c.json({
+      negocio: {
+        id: String(row.id),
+        titulo: String(row.title),
+        valor_cents: Number(row.value_cents),
+        moeda: "BRL" as const,
+        etapa: { id: String(row.stage_id), nome: String(row.stage_name) },
+        probabilidade: Number(row.probability),
+        status: String(row.status),
+        motivo_perda: row.loss_reason ? String(row.loss_reason) : null,
+        closed_at: row.closed_at ? String(row.closed_at) : null,
+        created_at: String(row.created_at),
+        updated_at: String(row.updated_at),
+      },
+      contato: {
+        id: String(row.contact_id),
+        nome: String(row.contact_name),
+        telefone: row.contact_phone ? String(row.contact_phone) : null,
+        email: row.contact_email ? String(row.contact_email) : null,
+      },
+      conversa,
+      integracao: {
+        status: toModuleIntegrationStatus(summary?.status),
+        publicacoes: pubs.map((p) => ({
+          id: String(p.id),
+          event_type: String(p.event_type),
+          event_id: String(p.event_id),
+          environment: String(p.environment),
+          status: String(p.status),
+          attempts: Number(p.attempts || 0),
+          last_error: p.last_error ? String(p.last_error) : null,
+          remote_ref: p.remote_ref ? String(p.remote_ref) : null,
+          created_at: String(p.created_at),
+          updated_at: String(p.updated_at),
+          published_at: p.published_at ? String(p.published_at) : null,
+        })),
+        retornos: cbs.map((cb) => {
+          let resumo: string | null = null;
+          if (typeof cb.payload_json === "string") {
+            try {
+              resumo = extractCallbackSummary(
+                JSON.parse(cb.payload_json) as Record<string, unknown>,
+              );
+            } catch {
+              resumo = null;
+            }
+          }
+          return {
+            id: String(cb.id),
+            event_type: String(cb.event_type),
+            webhook_id: String(cb.webhook_id),
+            resumo,
+            received_at: String(cb.received_at),
+          };
+        }),
+      },
+    });
+  });
+
+  app.get("/api/modulo/leads", (c) => {
+    const mAuth = c.get("moduleAuth");
+    const limitRes = parseModuleLimit(c.req.query("limit"), 50, 100);
+    if (!limitRes.ok) return c.json({ error: limitRes.error }, 400);
+
+    const contacts = db
+      .prepare(
+        `SELECT id, name, phone, email, updated_at
+         FROM contacts
+         WHERE company_id = ?
+         ORDER BY updated_at DESC
+         LIMIT ?`,
+      )
+      .all(mAuth.companyId, limitRes.value) as Array<Record<string, unknown>>;
+
+    const deals = db
+      .prepare(
+        `SELECT d.id, d.contact_id, d.title, d.status, d.value_cents, d.updated_at, d.closed_at,
+                s.name AS stage_name
+         FROM deals d
+         JOIN pipeline_stages s ON s.id = d.stage_id
+         WHERE d.company_id = ?
+         ORDER BY d.updated_at DESC`,
+      )
+      .all(mAuth.companyId) as Array<Record<string, unknown>>;
+
+    const latestDealByContact = new Map<string, Record<string, unknown>>();
+    for (const d of deals) {
+      const cid = String(d.contact_id);
+      if (!latestDealByContact.has(cid)) {
+        latestDealByContact.set(cid, d);
+      }
+    }
+
+    const items = contacts.map((ct) => {
+      const cid = String(ct.id);
+      const latest = latestDealByContact.get(cid);
+      return {
+        id: cid,
+        nome: String(ct.name),
+        telefone: ct.phone ? String(ct.phone) : null,
+        email: ct.email ? String(ct.email) : null,
+        updated_at: String(ct.updated_at),
+        negocio_recente: latest
+          ? {
+              id: String(latest.id),
+              titulo: String(latest.title),
+              status: String(latest.status),
+              valor_cents: Number(latest.value_cents),
+              moeda: "BRL" as const,
+              etapa: String(latest.stage_name),
+              updated_at: String(latest.updated_at),
+              closed_at: latest.closed_at ? String(latest.closed_at) : null,
+            }
+          : null,
+      };
+    });
+
+    return c.json({ items, limit: limitRes.value, count: items.length });
+  });
+
+  app.get("/api/modulo/integracoes/status", (c) => {
+    const mAuth = c.get("moduleAuth");
+
+    const integRows = db
+      .prepare(
+        `SELECT id, provider, environment, status, last_test_at, last_test_status, last_test_error, updated_at
+         FROM integrations
+         WHERE company_id = ?
+         ORDER BY environment ASC, created_at ASC`,
+      )
+      .all(mAuth.companyId) as Array<Record<string, unknown>>;
+
+    const countRows = db
+      .prepare(
+        `SELECT status, COUNT(*) AS cnt
+         FROM integration_publications
+         WHERE company_id = ?
+         GROUP BY status`,
+      )
+      .all(mAuth.companyId) as Array<{ status: string; cnt: number }>;
+
+    const counts = { queued: 0, published: 0, failed: 0, paused: 0, total: 0 };
+    for (const cr of countRows) {
+      const n = Number(cr.cnt || 0);
+      if (cr.status === "queued") counts.queued = n;
+      else if (cr.status === "published") counts.published = n;
+      else if (cr.status === "failed") counts.failed = n;
+      else if (cr.status === "paused") counts.paused = n;
+      counts.total += n;
+    }
+
+    const failedRows = db
+      .prepare(
+        `SELECT p.id, p.deal_id, d.title AS deal_title, p.event_type, p.environment,
+                p.attempts, p.last_error, p.updated_at
+         FROM integration_publications p
+         LEFT JOIN deals d ON d.id = p.deal_id
+         WHERE p.company_id = ? AND p.status = 'failed'
+         ORDER BY p.updated_at DESC
+         LIMIT 10`,
+      )
+      .all(mAuth.companyId) as Array<Record<string, unknown>>;
+
+    const cbRows = db
+      .prepare(
+        `SELECT cb.id, cb.deal_id, d.title AS deal_title, cb.event_type, cb.payload_json, cb.received_at
+         FROM integration_callbacks cb
+         LEFT JOIN deals d ON d.id = cb.deal_id
+         WHERE cb.company_id = ?
+         ORDER BY cb.received_at DESC
+         LIMIT 10`,
+      )
+      .all(mAuth.companyId) as Array<Record<string, unknown>>;
+
+    return c.json({
+      integracoes: integRows.map((i) => ({
+        id: String(i.id),
+        provedor: String(i.provider),
+        ambiente: String(i.environment),
+        status: String(i.status),
+        ultimo_teste: {
+          em: i.last_test_at ? String(i.last_test_at) : null,
+          status: i.last_test_status ? String(i.last_test_status) : null,
+          erro: i.last_test_error ? String(i.last_test_error) : null,
+        },
+        updated_at: String(i.updated_at),
+      })),
+      publicacoes: counts,
+      falhas_recentes: failedRows.map((f) => ({
+        id: String(f.id),
+        deal_id: String(f.deal_id),
+        deal_titulo: f.deal_title ? String(f.deal_title) : null,
+        event_type: String(f.event_type),
+        ambiente: String(f.environment),
+        tentativas: Number(f.attempts || 0),
+        erro: f.last_error ? String(f.last_error) : null,
+        updated_at: String(f.updated_at),
+      })),
+      ultimos_retornos: cbRows.map((cb) => {
+        let resumo: string | null = null;
+        if (typeof cb.payload_json === "string") {
+          try {
+            resumo = extractCallbackSummary(JSON.parse(cb.payload_json) as Record<string, unknown>);
+          } catch {
+            resumo = null;
+          }
+        }
+        return {
+          id: String(cb.id),
+          deal_id: cb.deal_id ? String(cb.deal_id) : null,
+          deal_titulo: cb.deal_title ? String(cb.deal_title) : null,
+          event_type: String(cb.event_type),
+          resumo,
+          received_at: String(cb.received_at),
+        };
+      }),
     });
   });
 
@@ -3438,6 +3901,94 @@ export function createApp(options: CreateAppOptions = {}) {
       publication: mapPublicationRow(updated),
       alreadyPublished: false,
     });
+  });
+
+  // ---- Module API Keys (for external unified shell) ----
+  app.get("/api/module-keys", (c) => {
+    const denied = requireRole(c, ["admin", "supervisor"]);
+    if (denied) return denied;
+    const auth = c.get("auth");
+    const rows = db
+      .prepare(
+        `SELECT id, company_id, name, environment, key_last4, scope, revoked_at, last_used_at, created_at
+         FROM module_api_keys
+         WHERE company_id = ?
+         ORDER BY created_at DESC`,
+      )
+      .all(auth.companyId) as Array<Record<string, unknown>>;
+    return c.json({ keys: rows.map(mapModuleKeyRow) });
+  });
+
+  app.post("/api/module-keys", async (c) => {
+    const denied = requireRole(c, ["admin"]);
+    if (denied) return denied;
+    const auth = c.get("auth");
+    const body = (await c.req.json().catch(() => ({}))) as {
+      name?: string;
+      environment?: string;
+    };
+    const name = (body.name || "").trim();
+    if (!name || name.length > 80) {
+      return c.json({ error: "Nome da chave obrigatório (até 80 caracteres)" }, 400);
+    }
+    if (body.environment !== "sandbox" && body.environment !== "production") {
+      return c.json({ error: "Ambiente deve ser sandbox ou production" }, 400);
+    }
+    const environment = body.environment;
+    const rawKey = generateModuleApiKey();
+    const keyHash = hashModuleApiKey(rawKey);
+    const keyLast4 = extractLast4(rawKey);
+    const id = newId("mky");
+    const now = new Date().toISOString();
+
+    db.prepare(
+      `INSERT INTO module_api_keys (
+         id, company_id, name, environment, key_hash, key_last4, scope, revoked_at, last_used_at, created_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?)`,
+    ).run(id, auth.companyId, name, environment, keyHash, keyLast4, MODULE_API_SCOPE, now);
+
+    const row = db
+      .prepare(
+        `SELECT id, company_id, name, environment, key_last4, scope, revoked_at, last_used_at, created_at
+         FROM module_api_keys
+         WHERE id = ?`,
+      )
+      .get(id) as Record<string, unknown>;
+
+    return c.json({ key: mapModuleKeyRow(row), apiKey: rawKey }, 201);
+  });
+
+  app.post("/api/module-keys/:id/revoke", (c) => {
+    const denied = requireRole(c, ["admin"]);
+    if (denied) return denied;
+    const auth = c.get("auth");
+    const id = c.req.param("id");
+    const existing = db
+      .prepare(
+        `SELECT id, company_id, name, environment, key_last4, scope, revoked_at, last_used_at, created_at
+         FROM module_api_keys
+         WHERE id = ? AND company_id = ?`,
+      )
+      .get(id, auth.companyId) as Record<string, unknown> | undefined;
+    if (!existing) return c.json({ error: "Chave de módulo não encontrada" }, 404);
+
+    if (!existing.revoked_at) {
+      const now = new Date().toISOString();
+      db.prepare(`UPDATE module_api_keys SET revoked_at = ? WHERE id = ? AND company_id = ?`).run(
+        now,
+        id,
+        auth.companyId,
+      );
+    }
+
+    const updated = db
+      .prepare(
+        `SELECT id, company_id, name, environment, key_last4, scope, revoked_at, last_used_at, created_at
+         FROM module_api_keys
+         WHERE id = ?`,
+      )
+      .get(id) as Record<string, unknown>;
+    return c.json({ key: mapModuleKeyRow(updated) });
   });
 
   // ---- Tasks ----

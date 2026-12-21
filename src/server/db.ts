@@ -262,6 +262,19 @@ function migrate(db: DatabaseSync): void {
       UNIQUE (integration_id, webhook_id)
     );
 
+    CREATE TABLE IF NOT EXISTS module_api_keys (
+      id TEXT PRIMARY KEY,
+      company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      name TEXT NOT NULL,
+      environment TEXT NOT NULL CHECK (environment IN ('sandbox','production')),
+      key_hash TEXT NOT NULL UNIQUE,
+      key_last4 TEXT NOT NULL,
+      scope TEXT NOT NULL DEFAULT 'module:read' CHECK (scope IN ('module:read')),
+      revoked_at TEXT,
+      last_used_at TEXT,
+      created_at TEXT NOT NULL
+    );
+
     CREATE INDEX IF NOT EXISTS idx_conversations_company_last ON conversations(company_id, last_message_at DESC);
     CREATE INDEX IF NOT EXISTS idx_messages_conversation ON messages(conversation_id, created_at ASC);
     CREATE INDEX IF NOT EXISTS idx_contacts_company_phone ON contacts(company_id, phone);
@@ -275,5 +288,6 @@ function migrate(db: DatabaseSync): void {
     CREATE INDEX IF NOT EXISTS idx_int_cbs_company_received ON integration_callbacks(company_id, received_at DESC);
     CREATE INDEX IF NOT EXISTS idx_int_cbs_deal ON integration_callbacks(company_id, deal_id, received_at DESC);
     CREATE INDEX IF NOT EXISTS idx_int_cbs_integration ON integration_callbacks(integration_id, received_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_module_api_keys_company ON module_api_keys(company_id, created_at DESC);
   `);
 }

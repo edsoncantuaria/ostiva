@@ -285,12 +285,36 @@ test.describe("Ostiva E2E", () => {
     await page.getByRole("button", { name: "Confirmar retomada" }).click();
     await expect(page.getByTestId("integration-status-sandbox")).toContainText("Ativa");
 
-    // 7. Guided empty log
+    // 7. Guided empty log & empty module keys state
     await expect(page.getByTestId("integrations-publications-log")).toContainText(
       "Nenhuma publicação registrada",
     );
+    await expect(page.getByTestId("module-keys-empty")).toContainText(
+      "Nenhuma chave de módulo criada",
+    );
 
-    // 8. Mobile 390 without horizontal overflow or native controls
+    // 8. Create module API key via custom modal & verify one-time display modal + revoke
+    await page.getByTestId("module-key-create-btn").click();
+    await assertNoNativeControls(page);
+    await page.getByTestId("module-key-name-input").fill("Casca E2E Sandbox");
+    await page.getByTestId("module-key-save-btn").click();
+
+    await expect(page.getByTestId("module-key-generated-value")).toContainText("ostmod_");
+    const generatedKey = (await page.getByTestId("module-key-generated-value").innerText()).trim();
+    const keyLast4 = generatedKey.slice(-4);
+    await page.getByTestId("module-key-once-close-btn").click();
+
+    // Table shows only masked suffix, never the full key
+    await expect(page.getByTestId("module-keys-table")).toContainText("Casca E2E Sandbox");
+    await expect(page.getByTestId("module-keys-table")).toContainText(`ostmod_••••${keyLast4}`);
+    await expect(page.locator("main")).not.toContainText(generatedKey);
+
+    // Revoke via inline confirmation (no native confirm)
+    await page.getByRole("button", { name: "Revogar" }).click();
+    await page.getByRole("button", { name: "Confirmar revogação" }).click();
+    await expect(page.getByTestId("module-keys-table")).toContainText("Revogada");
+
+    // 9. Mobile 390 without horizontal overflow or native controls
     await page.setViewportSize({ width: 390, height: 844 });
     await assertNoHorizontalOverflow(page);
     await assertNoNativeControls(page);
