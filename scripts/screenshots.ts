@@ -47,6 +47,8 @@ async function main() {
       DATABASE_PATH: DB_PATH,
       UPLOADS_DIR: "./data/screenshots-uploads",
       NODE_ENV: "development",
+      // Chave local exclusiva para renderização limpa das capturas de demonstração
+      INTEGRATIONS_ENCRYPTION_KEY: "b3N0aXZhLWRlbW8tc2hvdHMta2V5LTMyLWJ5dGVzMDA=",
     },
     stdio: "pipe",
   });
@@ -110,8 +112,26 @@ async function main() {
       fullPage: false,
     });
 
-    // 6. System Mobile 390
+    // 6. Integrations 1440 & 390
+    await page.getByTestId("nav-integrations").click();
+    await page.waitForTimeout(300);
+    await page.screenshot({
+      path: path.join(CAPTURAS_DIR, "integracoes-1440.png"),
+      fullPage: false,
+    });
+    await page.screenshot({
+      path: path.join(DOCS_SHOTS_DIR, "integracoes-1440.png"),
+      fullPage: false,
+    });
+
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(250);
+    await page.screenshot({
+      path: path.join(CAPTURAS_DIR, "integracoes-390.png"),
+      fullPage: false,
+    });
+
+    // 7. System Mobile 390
     await page.getByRole("button", { name: "Inbox" }).click();
     await page.waitForTimeout(300);
     await page.screenshot({ path: path.join(CAPTURAS_DIR, "sistema-390.png"), fullPage: false });
