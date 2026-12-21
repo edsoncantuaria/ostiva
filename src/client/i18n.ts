@@ -1,0 +1,1077 @@
+import type { Locale } from "@shared/types";
+
+export const LOCALES: Array<{ code: Locale; short: string; flag: string }> = [
+  { code: "pt-BR", short: "PT", flag: "br" },
+  { code: "en", short: "EN", flag: "us" },
+  { code: "es", short: "ES", flag: "es" },
+];
+
+export interface Dictionary {
+  brandTagline: string;
+  nav: {
+    inbox: string;
+    pipeline: string;
+    contacts: string;
+    tasks: string;
+    reports: string;
+    team: string;
+    channels: string;
+    settings: string;
+    more: string;
+    collapseRail: string;
+    expandRail: string;
+    logout: string;
+  };
+  landing: {
+    login: string;
+    createAccount: string;
+    eyebrow: string;
+    headline: string;
+    subheadline: string;
+    primaryCta: string;
+    secondaryCta: string;
+    routingLabel: string;
+    channelsTitle: string;
+    nodeTitle: string;
+    nodeSubtitle: string;
+    departmentsTitle: string;
+    pipelineTitle: string;
+    pipelineSubtitle: string;
+    reportsTitle: string;
+    reportsSubtitle: string;
+    sampleBadge: string;
+    metricSla: string;
+    metricFirstResp: string;
+    metricConversion: string;
+    metricDeals: string;
+    footerNote: string;
+  };
+  auth: {
+    loginTitle: string;
+    loginSubtitle: string;
+    registerTitle: string;
+    registerSubtitle: string;
+    companyName: string;
+    fullName: string;
+    email: string;
+    password: string;
+    signIn: string;
+    signUp: string;
+    switchToRegister: string;
+    switchToLogin: string;
+    backToHome: string;
+    errorInvalid: string;
+    errorGeneric: string;
+  };
+  common: {
+    searchGlobal: string;
+    save: string;
+    cancel: string;
+    create: string;
+    edit: string;
+    delete: string;
+    confirm: string;
+    close: string;
+    back: string;
+    loading: string;
+    empty: string;
+    noResults: string;
+    all: string;
+    active: string;
+    inactive: string;
+    status: string;
+    actions: string;
+    open: string;
+    pending: string;
+    resolved: string;
+    won: string;
+    lost: string;
+    done: string;
+    canceled: string;
+    copy: string;
+    copied: string;
+    uploadPhoto: string;
+    clearFilters: string;
+  };
+  inbox: {
+    title: string;
+    searchPlaceholder: string;
+    channelFilter: string;
+    departmentFilter: string;
+    statusFilter: string;
+    agentFilter: string;
+    emptyTitle: string;
+    emptyBody: string;
+    emptyCta: string;
+    selectConversation: string;
+    replyPlaceholder: string;
+    notePlaceholder: string;
+    sendReply: string;
+    saveNote: string;
+    modeReply: string;
+    modeNote: string;
+    transfer: string;
+    claim: string;
+    returnQueue: string;
+    resolve: string;
+    reopen: string;
+    contextToggle: string;
+    cannedResponses: string;
+    aiSuggest: string;
+    aiNotConfigured: string;
+    deliveryFailed: string;
+    deliverySent: string;
+    identities: string;
+    linkedDeals: string;
+    linkedTasks: string;
+    newDeal: string;
+    newTask: string;
+    transferTitle: string;
+    transferReason: string;
+    department: string;
+    assignee: string;
+    unassigned: string;
+  };
+  onboarding: {
+    title: string;
+    stepChannel: string;
+    stepTeam: string;
+    stepConversation: string;
+    goToChannels: string;
+    goToTeam: string;
+    openWebchat: string;
+  };
+  pipeline: {
+    title: string;
+    newDeal: string;
+    newStage: string;
+    stageName: string;
+    dealTitle: string;
+    value: string;
+    probability: string;
+    contact: string;
+    openConversation: string;
+    moveTo: string;
+    markWon: string;
+    markLost: string;
+    lossReason: string;
+    emptyDeals: string;
+  };
+  contacts: {
+    title: string;
+    newContact: string;
+    mergeContacts: string;
+    mergeSource: string;
+    mergeTarget: string;
+    phone: string;
+    email: string;
+    tags: string;
+    notes: string;
+    identities: string;
+    emptyContacts: string;
+  };
+  tasks: {
+    title: string;
+    newTask: string;
+    bucketAll: string;
+    bucketToday: string;
+    bucketOverdue: string;
+    bucketUpcoming: string;
+    dueDate: string;
+    assignee: string;
+    complete: string;
+    reschedule: string;
+    cancelTask: string;
+    emptyTasks: string;
+  };
+  reports: {
+    title: string;
+    exportCsv: string;
+    exportBackup: string;
+    conversionRate: string;
+    wonValue: string;
+    avgFirstResponse: string;
+    slaCompliance: string;
+    byChannel: string;
+    byDepartment: string;
+    byAgent: string;
+    conversations: string;
+    slaMet: string;
+    slaBreached: string;
+    minutes: string;
+    noPermission: string;
+  };
+  team: {
+    title: string;
+    usersTab: string;
+    departmentsTab: string;
+    cannedTab: string;
+    newUser: string;
+    newDepartment: string;
+    newCanned: string;
+    roleAdmin: string;
+    roleSupervisor: string;
+    roleAgent: string;
+    strategyRoundRobin: string;
+    strategyLeastLoad: string;
+    maxCapacity: string;
+    slaMinutes: string;
+    businessHours: string;
+    members: string;
+    shortcut: string;
+    responseBody: string;
+  };
+  channels: {
+    title: string;
+    newChannel: string;
+    type: string;
+    externalId: string;
+    defaultDepartment: string;
+    verifyToken: string;
+    webhookEndpoint: string;
+    webchatLink: string;
+    embedSnippet: string;
+    metaWarning: string;
+    emptyChannels: string;
+  };
+  settings: {
+    title: string;
+    companyTab: string;
+    planTab: string;
+    aiTab: string;
+    companyName: string;
+    companySlug: string;
+    planLimitsTitle: string;
+    planNoPriceNote: string;
+    usersUsage: string;
+    channelsUsage: string;
+    conversationsUsage: string;
+    aiStatusConfigured: string;
+    aiStatusMissing: string;
+    aiEnabledLabel: string;
+    aiKeywordsLabel: string;
+  };
+  webchat: {
+    title: string;
+    subtitle: string;
+    nameLabel: string;
+    emailLabel: string;
+    messagePlaceholder: string;
+    send: string;
+    startChat: string;
+    unavailable: string;
+  };
+}
+
+export const dictionaries: Record<Locale, Dictionary> = {
+  "pt-BR": {
+    brandTagline: "Central de roteamento omnichannel",
+    nav: {
+      inbox: "Inbox",
+      pipeline: "Pipeline",
+      contacts: "Contatos",
+      tasks: "Tarefas",
+      reports: "Relatorios",
+      team: "Equipe",
+      channels: "Canais",
+      settings: "Ajustes",
+      more: "Mais",
+      collapseRail: "Recolher menu",
+      expandRail: "Expandir menu",
+      logout: "Sair",
+    },
+    landing: {
+      login: "Entrar",
+      createAccount: "Criar conta",
+      eyebrow: "CRM OMNICHANNEL DE OPERACAO",
+      headline: "Todos os canais entram em uma fila. Cada departamento recebe na hora.",
+      subheadline:
+        "WhatsApp, Instagram, Messenger e chat web convergem em um inbox unico, distribuem por capacidade e ligam cada conversa ao negocio no pipeline.",
+      primaryCta: "Criar espaco da empresa",
+      secondaryCta: "Acessar conta",
+      routingLabel: "ROTEAMENTO EM TEMPO REAL",
+      channelsTitle: "Canais de entrada",
+      nodeTitle: "Nucleo Ostiva",
+      nodeSubtitle: "Webhook assinado + unificacao de contato",
+      departmentsTitle: "Departamentos e atendentes",
+      pipelineTitle: "Pipeline ligado a conversa real",
+      pipelineSubtitle:
+        "Cada card do funil abre o historico completo do atendimento, com valor, probabilidade e registro de ganho ou perda.",
+      reportsTitle: "SLA e conversao sem planilhas",
+      reportsSubtitle:
+        "Tempo de primeira resposta, cumprimento de SLA por canal e taxa de fechamento por departamento.",
+      sampleBadge: "Dados de exemplo",
+      metricSla: "SLA cumprido",
+      metricFirstResp: "1a resposta media",
+      metricConversion: "Conversao do funil",
+      metricDeals: "Negocios fechados",
+      footerNote: "Ostiva CRM Omnichannel — operacao multiempresa com dados isolados.",
+    },
+    auth: {
+      loginTitle: "Acessar operacao",
+      loginSubtitle: "Informe e-mail e senha cadastrados na empresa.",
+      registerTitle: "Criar empresa na Ostiva",
+      registerSubtitle: "A conta inicial nasce como administradora com pipeline pronto.",
+      companyName: "Nome da empresa",
+      fullName: "Nome completo",
+      email: "E-mail corporativo",
+      password: "Senha (minimo 6 caracteres)",
+      signIn: "Entrar",
+      signUp: "Criar empresa",
+      switchToRegister: "Nao ha conta cadastrada? Criar empresa",
+      switchToLogin: "Ja existe conta ativa? Entrar",
+      backToHome: "Voltar ao inicio",
+      errorInvalid: "Credenciais invalidas ou usuario inativo.",
+      errorGeneric: "Nao foi possivel concluir a operacao.",
+    },
+    common: {
+      searchGlobal: "Buscar conversas, contatos ou negocios...",
+      save: "Salvar",
+      cancel: "Cancelar",
+      create: "Criar",
+      edit: "Editar",
+      delete: "Excluir",
+      confirm: "Confirmar",
+      close: "Fechar",
+      back: "Voltar",
+      loading: "Carregando dados...",
+      empty: "Nenhum registro encontrado.",
+      noResults: "Nenhum resultado para o filtro aplicado.",
+      all: "Todos",
+      active: "Ativo",
+      inactive: "Inativo",
+      status: "Status",
+      actions: "Acoes",
+      open: "Aberta",
+      pending: "Pendente",
+      resolved: "Resolvida",
+      won: "Ganho",
+      lost: "Perdido",
+      done: "Concluida",
+      canceled: "Cancelada",
+      copy: "Copiar",
+      copied: "Copiado",
+      uploadPhoto: "Enviar foto",
+      clearFilters: "Limpar filtros",
+    },
+    inbox: {
+      title: "Inbox unificado",
+      searchPlaceholder: "Filtrar por contato, tag ou mensagem...",
+      channelFilter: "Canal",
+      departmentFilter: "Departamento",
+      statusFilter: "Status",
+      agentFilter: "Atendente",
+      emptyTitle: "Nenhuma conversa na fila",
+      emptyBody: "Conecte um canal ou envie uma mensagem no chat web para iniciar o roteamento.",
+      emptyCta: "Configurar canais",
+      selectConversation: "Selecione uma conversa na lista para visualizar o historico.",
+      replyPlaceholder: "Escreva a resposta para o cliente...",
+      notePlaceholder: "Escreva uma nota interna (use @nome para mencionar)...",
+      sendReply: "Enviar resposta",
+      saveNote: "Registrar nota",
+      modeReply: "Resposta",
+      modeNote: "Nota interna",
+      transfer: "Transferir",
+      claim: "Assumir",
+      returnQueue: "Devolver a fila",
+      resolve: "Resolver",
+      reopen: "Reabrir",
+      contextToggle: "Contexto",
+      cannedResponses: "Respostas rapidas",
+      aiSuggest: "Sugerir com IA",
+      aiNotConfigured: "IA nao configurada nas variaveis de ambiente.",
+      deliveryFailed: "Falha no envio externo",
+      deliverySent: "Enviada",
+      identities: "Identidades por canal",
+      linkedDeals: "Negocios no pipeline",
+      linkedTasks: "Tarefas vinculadas",
+      newDeal: "Criar negocio",
+      newTask: "Agendar tarefa",
+      transferTitle: "Transferir conversa",
+      transferReason: "Motivo (opcional)",
+      department: "Departamento",
+      assignee: "Atendente",
+      unassigned: "Sem atendente",
+    },
+    onboarding: {
+      title: "Primeiros passos da operacao",
+      stepChannel: "Conectar pelo menos um canal",
+      stepTeam: "Montar departamento com atendentes",
+      stepConversation: "Receber a primeira conversa",
+      goToChannels: "Ir para Canais",
+      goToTeam: "Ir para Equipe",
+      openWebchat: "Abrir chat web",
+    },
+    pipeline: {
+      title: "Pipeline comercial",
+      newDeal: "Novo negocio",
+      newStage: "Nova etapa",
+      stageName: "Nome da etapa",
+      dealTitle: "Titulo do negocio",
+      value: "Valor (R$)",
+      probability: "Probabilidade (%)",
+      contact: "Contato",
+      openConversation: "Abrir conversa",
+      moveTo: "Mover etapa",
+      markWon: "Fechar ganho",
+      markLost: "Fechar perdido",
+      lossReason: "Motivo da perda",
+      emptyDeals: "Nenhum negocio nesta etapa.",
+    },
+    contacts: {
+      title: "Contatos unificados",
+      newContact: "Novo contato",
+      mergeContacts: "Unificar contatos",
+      mergeSource: "Contato origem (sera incorporado)",
+      mergeTarget: "Contato destino (permanece)",
+      phone: "Telefone",
+      email: "E-mail",
+      tags: "Tags (separadas por virgula)",
+      notes: "Observacoes",
+      identities: "Canais vinculados",
+      emptyContacts: "Nenhum contato cadastrado.",
+    },
+    tasks: {
+      title: "Tarefas e follow-up",
+      newTask: "Nova tarefa",
+      bucketAll: "Todas",
+      bucketToday: "Hoje",
+      bucketOverdue: "Atrasadas",
+      bucketUpcoming: "Proximas",
+      dueDate: "Prazo",
+      assignee: "Responsavel",
+      complete: "Concluir",
+      reschedule: "Remarcar",
+      cancelTask: "Cancelar",
+      emptyTasks: "Nenhuma tarefa nesta visao.",
+    },
+    reports: {
+      title: "Relatorios de operacao",
+      exportCsv: "Exportar CSV",
+      exportBackup: "Backup JSON",
+      conversionRate: "Taxa de conversao",
+      wonValue: "Valor ganho",
+      avgFirstResponse: "Media 1a resposta",
+      slaCompliance: "Cumprimento SLA",
+      byChannel: "Por canal",
+      byDepartment: "Por departamento",
+      byAgent: "Por atendente",
+      conversations: "Conversas",
+      slaMet: "SLA cumprido",
+      slaBreached: "SLA estourado",
+      minutes: "min",
+      noPermission: "Relatorios disponiveis para perfis supervisor e administrador.",
+    },
+    team: {
+      title: "Equipe e departamentos",
+      usersTab: "Usuarios",
+      departmentsTab: "Departamentos",
+      cannedTab: "Respostas rapidas",
+      newUser: "Adicionar usuario",
+      newDepartment: "Novo departamento",
+      newCanned: "Nova resposta rapida",
+      roleAdmin: "Administrador",
+      roleSupervisor: "Supervisor",
+      roleAgent: "Atendente",
+      strategyRoundRobin: "Rodizio (round-robin)",
+      strategyLeastLoad: "Menor carga",
+      maxCapacity: "Capacidade por atendente",
+      slaMinutes: "SLA 1a resposta (min)",
+      businessHours: "Horario de operacao",
+      members: "Membros",
+      shortcut: "Atalho (ex: proposta)",
+      responseBody: "Texto da resposta",
+    },
+    channels: {
+      title: "Canais e webhooks",
+      newChannel: "Conectar canal",
+      type: "Tipo de canal",
+      externalId: "ID externo (Phone Number ID / Page ID / slug)",
+      defaultDepartment: "Departamento padrao",
+      verifyToken: "Token de verificacao (opcional)",
+      webhookEndpoint: "Endpoint Webhook Meta",
+      webchatLink: "Link publico do chat web",
+      embedSnippet: "Trecho de incorporacao",
+      metaWarning:
+        "META_ACCESS_TOKEN nao configurado no ambiente: envios em WhatsApp/Instagram/Messenger registrarao falha explicita.",
+      emptyChannels: "Nenhum canal conectado.",
+    },
+    settings: {
+      title: "Ajustes da empresa",
+      companyTab: "Empresa",
+      planTab: "Plano e limites",
+      aiTab: "Assistente de IA",
+      companyName: "Nome da empresa",
+      companySlug: "Identificador publico (slug)",
+      planLimitsTitle: "Limites operacionais do plano",
+      planNoPriceNote: "Limites configuraveis por operacao, sem precificacao fixa embutida.",
+      usersUsage: "Usuarios ativos",
+      channelsUsage: "Canais ativos",
+      conversationsUsage: "Conversas no mes",
+      aiStatusConfigured: "Provedor de IA configurado via ambiente.",
+      aiStatusMissing: "IA desligada: defina AI_API_URL, AI_API_KEY e AI_MODEL para habilitar.",
+      aiEnabledLabel: "Ativar resposta assistida por IA nas conversas",
+      aiKeywordsLabel: "Palavras-chave de handoff humano (separadas por virgula)",
+    },
+    webchat: {
+      title: "Atendimento online",
+      subtitle: "Envie uma mensagem para iniciar o atendimento com a equipe.",
+      nameLabel: "Nome",
+      emailLabel: "E-mail (opcional)",
+      messagePlaceholder: "Digite a mensagem...",
+      send: "Enviar",
+      startChat: "Iniciar conversa",
+      unavailable: "Chat web indisponivel para esta empresa.",
+    },
+  },
+  en: {
+    brandTagline: "Omnichannel routing desk",
+    nav: {
+      inbox: "Inbox",
+      pipeline: "Pipeline",
+      contacts: "Contacts",
+      tasks: "Tasks",
+      reports: "Reports",
+      team: "Team",
+      channels: "Channels",
+      settings: "Settings",
+      more: "More",
+      collapseRail: "Collapse rail",
+      expandRail: "Expand rail",
+      logout: "Sign out",
+    },
+    landing: {
+      login: "Sign in",
+      createAccount: "Create workspace",
+      eyebrow: "OPERATIONAL OMNICHANNEL CRM",
+      headline: "Every channel enters one queue. Every department responds on time.",
+      subheadline:
+        "WhatsApp, Instagram, Messenger and web chat converge into a unified inbox, route by agent capacity and link every thread to pipeline deals.",
+      primaryCta: "Create company workspace",
+      secondaryCta: "Sign in",
+      routingLabel: "LIVE ROUTING ENGINE",
+      channelsTitle: "Inbound channels",
+      nodeTitle: "Ostiva Core",
+      nodeSubtitle: "Signed webhook + contact unification",
+      departmentsTitle: "Departments and agents",
+      pipelineTitle: "Pipeline tied to real conversations",
+      pipelineSubtitle:
+        "Each deal card opens the underlying thread, with value, probability and win/loss tracking.",
+      reportsTitle: "SLA and conversion without spreadsheets",
+      reportsSubtitle:
+        "First response time, SLA compliance by channel and conversion rate by department.",
+      sampleBadge: "Sample data",
+      metricSla: "SLA met",
+      metricFirstResp: "Avg 1st response",
+      metricConversion: "Pipeline conversion",
+      metricDeals: "Closed won deals",
+      footerNote: "Ostiva Omnichannel CRM — isolated multi-tenant workspace.",
+    },
+    auth: {
+      loginTitle: "Access workspace",
+      loginSubtitle: "Enter the company email and password.",
+      registerTitle: "Create company on Ostiva",
+      registerSubtitle: "The initial account is created as administrator with default stages.",
+      companyName: "Company name",
+      fullName: "Full name",
+      email: "Work email",
+      password: "Password (min 6 characters)",
+      signIn: "Sign in",
+      signUp: "Create company",
+      switchToRegister: "No account yet? Create company",
+      switchToLogin: "Already registered? Sign in",
+      backToHome: "Back to home",
+      errorInvalid: "Invalid credentials or inactive user.",
+      errorGeneric: "Unable to complete the request.",
+    },
+    common: {
+      searchGlobal: "Search conversations, contacts or deals...",
+      save: "Save",
+      cancel: "Cancel",
+      create: "Create",
+      edit: "Edit",
+      delete: "Delete",
+      confirm: "Confirm",
+      close: "Close",
+      back: "Back",
+      loading: "Loading data...",
+      empty: "No records found.",
+      noResults: "No results match the current filter.",
+      all: "All",
+      active: "Active",
+      inactive: "Inactive",
+      status: "Status",
+      actions: "Actions",
+      open: "Open",
+      pending: "Pending",
+      resolved: "Resolved",
+      won: "Won",
+      lost: "Lost",
+      done: "Done",
+      canceled: "Canceled",
+      copy: "Copy",
+      copied: "Copied",
+      uploadPhoto: "Upload photo",
+      clearFilters: "Clear filters",
+    },
+    inbox: {
+      title: "Unified inbox",
+      searchPlaceholder: "Filter by contact, tag or message...",
+      channelFilter: "Channel",
+      departmentFilter: "Department",
+      statusFilter: "Status",
+      agentFilter: "Agent",
+      emptyTitle: "No conversations in queue",
+      emptyBody: "Connect a channel or send a web chat message to start routing.",
+      emptyCta: "Configure channels",
+      selectConversation: "Select a conversation from the list to view the thread.",
+      replyPlaceholder: "Write a reply to the customer...",
+      notePlaceholder: "Write an internal note (use @name to mention)...",
+      sendReply: "Send reply",
+      saveNote: "Add note",
+      modeReply: "Reply",
+      modeNote: "Internal note",
+      transfer: "Transfer",
+      claim: "Claim",
+      returnQueue: "Return to queue",
+      resolve: "Resolve",
+      reopen: "Reopen",
+      contextToggle: "Context",
+      cannedResponses: "Canned responses",
+      aiSuggest: "AI suggest",
+      aiNotConfigured: "AI provider is not configured in environment variables.",
+      deliveryFailed: "External delivery failed",
+      deliverySent: "Sent",
+      identities: "Channel identities",
+      linkedDeals: "Linked pipeline deals",
+      linkedTasks: "Linked tasks",
+      newDeal: "Create deal",
+      newTask: "Schedule task",
+      transferTitle: "Transfer conversation",
+      transferReason: "Reason (optional)",
+      department: "Department",
+      assignee: "Agent",
+      unassigned: "Unassigned",
+    },
+    onboarding: {
+      title: "Workspace checklist",
+      stepChannel: "Connect at least one channel",
+      stepTeam: "Set up a department with agents",
+      stepConversation: "Receive the first conversation",
+      goToChannels: "Go to Channels",
+      goToTeam: "Go to Team",
+      openWebchat: "Open web chat",
+    },
+    pipeline: {
+      title: "Sales pipeline",
+      newDeal: "New deal",
+      newStage: "New stage",
+      stageName: "Stage name",
+      dealTitle: "Deal title",
+      value: "Value",
+      probability: "Probability (%)",
+      contact: "Contact",
+      openConversation: "Open conversation",
+      moveTo: "Move stage",
+      markWon: "Mark won",
+      markLost: "Mark lost",
+      lossReason: "Loss reason",
+      emptyDeals: "No deals in this stage.",
+    },
+    contacts: {
+      title: "Unified contacts",
+      newContact: "New contact",
+      mergeContacts: "Merge contacts",
+      mergeSource: "Source contact (will be merged)",
+      mergeTarget: "Target contact (kept)",
+      phone: "Phone",
+      email: "Email",
+      tags: "Tags (comma separated)",
+      notes: "Notes",
+      identities: "Linked channels",
+      emptyContacts: "No contacts yet.",
+    },
+    tasks: {
+      title: "Tasks and follow-up",
+      newTask: "New task",
+      bucketAll: "All",
+      bucketToday: "Today",
+      bucketOverdue: "Overdue",
+      bucketUpcoming: "Upcoming",
+      dueDate: "Due date",
+      assignee: "Assignee",
+      complete: "Complete",
+      reschedule: "Reschedule",
+      cancelTask: "Cancel",
+      emptyTasks: "No tasks in this view.",
+    },
+    reports: {
+      title: "Operations reports",
+      exportCsv: "Export CSV",
+      exportBackup: "JSON Backup",
+      conversionRate: "Conversion rate",
+      wonValue: "Won value",
+      avgFirstResponse: "Avg 1st response",
+      slaCompliance: "SLA compliance",
+      byChannel: "By channel",
+      byDepartment: "By department",
+      byAgent: "By agent",
+      conversations: "Conversations",
+      slaMet: "SLA met",
+      slaBreached: "SLA breached",
+      minutes: "min",
+      noPermission: "Reports are available to supervisor and administrator roles.",
+    },
+    team: {
+      title: "Team and departments",
+      usersTab: "Users",
+      departmentsTab: "Departments",
+      cannedTab: "Canned responses",
+      newUser: "Add user",
+      newDepartment: "New department",
+      newCanned: "New canned response",
+      roleAdmin: "Administrator",
+      roleSupervisor: "Supervisor",
+      roleAgent: "Agent",
+      strategyRoundRobin: "Round-robin",
+      strategyLeastLoad: "Least load",
+      maxCapacity: "Max capacity per agent",
+      slaMinutes: "1st response SLA (min)",
+      businessHours: "Business hours",
+      members: "Members",
+      shortcut: "Shortcut (e.g. proposal)",
+      responseBody: "Response body",
+    },
+    channels: {
+      title: "Channels and webhooks",
+      newChannel: "Connect channel",
+      type: "Channel type",
+      externalId: "External ID (Phone Number ID / Page ID / slug)",
+      defaultDepartment: "Default department",
+      verifyToken: "Verify token (optional)",
+      webhookEndpoint: "Meta Webhook Endpoint",
+      webchatLink: "Public web chat link",
+      embedSnippet: "Embed snippet",
+      metaWarning:
+        "META_ACCESS_TOKEN is not set: outbound sends on WhatsApp/Instagram/Messenger will record an explicit failure.",
+      emptyChannels: "No channels connected.",
+    },
+    settings: {
+      title: "Company settings",
+      companyTab: "Company",
+      planTab: "Plan & limits",
+      aiTab: "AI Assistant",
+      companyName: "Company name",
+      companySlug: "Public slug",
+      planLimitsTitle: "Operational plan limits",
+      planNoPriceNote: "Configurable operational quotas without hardcoded pricing.",
+      usersUsage: "Active users",
+      channelsUsage: "Active channels",
+      conversationsUsage: "Monthly conversations",
+      aiStatusConfigured: "AI provider configured via environment.",
+      aiStatusMissing: "AI disabled: set AI_API_URL, AI_API_KEY and AI_MODEL to enable.",
+      aiEnabledLabel: "Enable AI-assisted replies on conversations",
+      aiKeywordsLabel: "Human handoff keywords (comma separated)",
+    },
+    webchat: {
+      title: "Live support",
+      subtitle: "Send a message to start a conversation with the team.",
+      nameLabel: "Name",
+      emailLabel: "Email (optional)",
+      messagePlaceholder: "Type a message...",
+      send: "Send",
+      startChat: "Start chat",
+      unavailable: "Web chat is unavailable for this company.",
+    },
+  },
+  es: {
+    brandTagline: "Central de enrutamiento omnicanal",
+    nav: {
+      inbox: "Bandeja",
+      pipeline: "Embudo",
+      contacts: "Contactos",
+      tasks: "Tareas",
+      reports: "Informes",
+      team: "Equipo",
+      channels: "Canales",
+      settings: "Ajustes",
+      more: "Mas",
+      collapseRail: "Contraer barra",
+      expandRail: "Expandir barra",
+      logout: "Salir",
+    },
+    landing: {
+      login: "Entrar",
+      createAccount: "Crear cuenta",
+      eyebrow: "CRM OMNICANAL DE OPERACION",
+      headline: "Todos los canales entran en una cola. Cada departamento responde a tiempo.",
+      subheadline:
+        "WhatsApp, Instagram, Messenger y chat web convergen en una bandeja unica, enrutan por capacidad y vinculan cada conversacion al negocio.",
+      primaryCta: "Crear espacio de empresa",
+      secondaryCta: "Acceder a la cuenta",
+      routingLabel: "ENRUTAMIENTO EN TIEMPO REAL",
+      channelsTitle: "Canales de entrada",
+      nodeTitle: "Nucleo Ostiva",
+      nodeSubtitle: "Webhook firmado + unificacion de contacto",
+      departmentsTitle: "Departamentos y agentes",
+      pipelineTitle: "Embudo vinculado a la conversacion real",
+      pipelineSubtitle:
+        "Cada tarjeta abre el historial completo del atendimento, con valor, probabilidad y cierre ganado o perdido.",
+      reportsTitle: "SLA y conversion sin hojas de calculo",
+      reportsSubtitle:
+        "Tiempo de primera respuesta, cumplimiento de SLA por canal y tasa de cierre por departamento.",
+      sampleBadge: "Datos de ejemplo",
+      metricSla: "SLA cumplido",
+      metricFirstResp: "1a respuesta media",
+      metricConversion: "Conversion del embudo",
+      metricDeals: "Negocios ganados",
+      footerNote: "Ostiva CRM Omnicanal — operacion multiempresa con datos aislados.",
+    },
+    auth: {
+      loginTitle: "Acceder a la operacion",
+      loginSubtitle: "Ingrese correo y contrasena registrados en la empresa.",
+      registerTitle: "Crear empresa en Ostiva",
+      registerSubtitle: "La cuenta inicial nace como administradora con embudo listo.",
+      companyName: "Nombre de la empresa",
+      fullName: "Nombre completo",
+      email: "Correo corporativo",
+      password: "Contrasena (minimo 6 caracteres)",
+      signIn: "Entrar",
+      signUp: "Crear empresa",
+      switchToRegister: "Sin cuenta registrada? Crear empresa",
+      switchToLogin: "Ya existe una cuenta activa? Entrar",
+      backToHome: "Volver al inicio",
+      errorInvalid: "Credenciales invalidas o usuario inactivo.",
+      errorGeneric: "No fue posible completar la operacion.",
+    },
+    common: {
+      searchGlobal: "Buscar conversaciones, contactos o negocios...",
+      save: "Guardar",
+      cancel: "Cancelar",
+      create: "Crear",
+      edit: "Editar",
+      delete: "Eliminar",
+      confirm: "Confirmar",
+      close: "Cerrar",
+      back: "Volver",
+      loading: "Cargando datos...",
+      empty: "No se encontraron registros.",
+      noResults: "Sin resultados para el filtro aplicado.",
+      all: "Todos",
+      active: "Activo",
+      inactive: "Inactivo",
+      status: "Estado",
+      actions: "Acciones",
+      open: "Abierta",
+      pending: "Pendiente",
+      resolved: "Resuelta",
+      won: "Ganado",
+      lost: "Perdido",
+      done: "Completada",
+      canceled: "Cancelada",
+      copy: "Copiar",
+      copied: "Copiado",
+      uploadPhoto: "Subir foto",
+      clearFilters: "Limpiar filtros",
+    },
+    inbox: {
+      title: "Bandeja unificada",
+      searchPlaceholder: "Filtrar por contacto, etiqueta o mensaje...",
+      channelFilter: "Canal",
+      departmentFilter: "Departamento",
+      statusFilter: "Estado",
+      agentFilter: "Agente",
+      emptyTitle: "Sin conversaciones en cola",
+      emptyBody: "Conecte un canal o envie un mensaje por chat web para iniciar el enrutamiento.",
+      emptyCta: "Configurar canales",
+      selectConversation: "Seleccione una conversacion de la lista para ver el historial.",
+      replyPlaceholder: "Escriba la respuesta para el cliente...",
+      notePlaceholder: "Escriba una nota interna (use @nombre para mencionar)...",
+      sendReply: "Enviar respuesta",
+      saveNote: "Guardar nota",
+      modeReply: "Respuesta",
+      modeNote: "Nota interna",
+      transfer: "Transferir",
+      claim: "Tomar",
+      returnQueue: "Devolver a cola",
+      resolve: "Resolver",
+      reopen: "Reabrir",
+      contextToggle: "Contexto",
+      cannedResponses: "Respuestas rapidas",
+      aiSuggest: "Sugerir con IA",
+      aiNotConfigured: "Proveedor de IA no configurado en las variables de entorno.",
+      deliveryFailed: "Fallo en envio externo",
+      deliverySent: "Enviada",
+      identities: "Identidades por canal",
+      linkedDeals: "Negocios en el embudo",
+      linkedTasks: "Tareas vinculadas",
+      newDeal: "Crear negocio",
+      newTask: "Programar tarea",
+      transferTitle: "Transferir conversacion",
+      transferReason: "Motivo (opcional)",
+      department: "Departamento",
+      assignee: "Agente",
+      unassigned: "Sin agente",
+    },
+    onboarding: {
+      title: "Primeros pasos de la operacion",
+      stepChannel: "Conectar al menos un canal",
+      stepTeam: "Armar departamento con agentes",
+      stepConversation: "Recibir la primera conversacion",
+      goToChannels: "Ir a Canales",
+      goToTeam: "Ir a Equipo",
+      openWebchat: "Abrir chat web",
+    },
+    pipeline: {
+      title: "Embudo comercial",
+      newDeal: "Nuevo negocio",
+      newStage: "Nueva etapa",
+      stageName: "Nombre de la etapa",
+      dealTitle: "Titulo del negocio",
+      value: "Valor",
+      probability: "Probabilidad (%)",
+      contact: "Contacto",
+      openConversation: "Abrir conversacion",
+      moveTo: "Mover etapa",
+      markWon: "Marcar ganado",
+      markLost: "Marcar perdido",
+      lossReason: "Motivo de perdida",
+      emptyDeals: "Sin negocios en esta etapa.",
+    },
+    contacts: {
+      title: "Contactos unificados",
+      newContact: "Nuevo contacto",
+      mergeContacts: "Unificar contactos",
+      mergeSource: "Contacto origen (se incorpora)",
+      mergeTarget: "Contacto destino (permanece)",
+      phone: "Telefono",
+      email: "Correo",
+      tags: "Etiquetas (separadas por coma)",
+      notes: "Notas",
+      identities: "Canales vinculados",
+      emptyContacts: "Sin contactos registrados.",
+    },
+    tasks: {
+      title: "Tareas y seguimiento",
+      newTask: "Nueva tarea",
+      bucketAll: "Todas",
+      bucketToday: "Hoy",
+      bucketOverdue: "Atrasadas",
+      bucketUpcoming: "Proximas",
+      dueDate: "Plazo",
+      assignee: "Responsable",
+      complete: "Completar",
+      reschedule: "Reprogramar",
+      cancelTask: "Cancelar",
+      emptyTasks: "Sin tareas en esta vista.",
+    },
+    reports: {
+      title: "Informes de operacion",
+      exportCsv: "Exportar CSV",
+      exportBackup: "Respaldo JSON",
+      conversionRate: "Tasa de conversion",
+      wonValue: "Valor ganado",
+      avgFirstResponse: "Media 1a respuesta",
+      slaCompliance: "Cumplimiento SLA",
+      byChannel: "Por canal",
+      byDepartment: "Por departamento",
+      byAgent: "Por agente",
+      conversations: "Conversaciones",
+      slaMet: "SLA cumplido",
+      slaBreached: "SLA vencido",
+      minutes: "min",
+      noPermission: "Informes disponibles para perfiles supervisor y administrador.",
+    },
+    team: {
+      title: "Equipo y departamentos",
+      usersTab: "Usuarios",
+      departmentsTab: "Departamentos",
+      cannedTab: "Respuestas rapidas",
+      newUser: "Agregar usuario",
+      newDepartment: "Nuevo departamento",
+      newCanned: "Nueva respuesta rapida",
+      roleAdmin: "Administrador",
+      roleSupervisor: "Supervisor",
+      roleAgent: "Agente",
+      strategyRoundRobin: "Turno rotativo",
+      strategyLeastLoad: "Menor carga",
+      maxCapacity: "Capacidad por agente",
+      slaMinutes: "SLA 1a respuesta (min)",
+      businessHours: "Horario operativo",
+      members: "Miembros",
+      shortcut: "Atajo (ej: propuesta)",
+      responseBody: "Texto de la respuesta",
+    },
+    channels: {
+      title: "Canales y webhooks",
+      newChannel: "Conectar canal",
+      type: "Tipo de canal",
+      externalId: "ID externo (Phone Number ID / Page ID / slug)",
+      defaultDepartment: "Departamento predeterminado",
+      verifyToken: "Token de verificacion (opcional)",
+      webhookEndpoint: "Endpoint Webhook Meta",
+      webchatLink: "Enlace publico de chat web",
+      embedSnippet: "Codigo de insercion",
+      metaWarning:
+        "META_ACCESS_TOKEN no configurado: los envios en WhatsApp/Instagram/Messenger registraran fallo explicito.",
+      emptyChannels: "Sin canales conectados.",
+    },
+    settings: {
+      title: "Ajustes de la empresa",
+      companyTab: "Empresa",
+      planTab: "Plan y limites",
+      aiTab: "Asistente de IA",
+      companyName: "Nombre de la empresa",
+      companySlug: "Identificador publico (slug)",
+      planLimitsTitle: "Limites operativos del plan",
+      planNoPriceNote: "Cuotas configurables por operacion, sin precios fijos integrados.",
+      usersUsage: "Usuarios activos",
+      channelsUsage: "Canales activos",
+      conversationsUsage: "Conversaciones del mes",
+      aiStatusConfigured: "Proveedor de IA configurado por entorno.",
+      aiStatusMissing: "IA desactivada: defina AI_API_URL, AI_API_KEY y AI_MODEL para habilitar.",
+      aiEnabledLabel: "Activar respuesta asistida por IA en conversaciones",
+      aiKeywordsLabel: "Palabras clave de traspaso humano (separadas por coma)",
+    },
+    webchat: {
+      title: "Atencion en linea",
+      subtitle: "Envie un mensaje para iniciar la conversacion con el equipo.",
+      nameLabel: "Nombre",
+      emailLabel: "Correo (opcional)",
+      messagePlaceholder: "Escriba un mensaje...",
+      send: "Enviar",
+      startChat: "Iniciar chat",
+      unavailable: "Chat web no disponible para esta empresa.",
+    },
+  },
+};
+
+export function formatCurrency(cents: number, locale: Locale): string {
+  const currency = locale === "en" ? "USD" : locale === "es" ? "EUR" : "BRL";
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency,
+    maximumFractionDigits: 2,
+  }).format(cents / 100);
+}
+
+export function formatDateTime(iso: string, locale: Locale): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return new Intl.DateTimeFormat(locale, {
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(d);
+}
+
+export function formatDateOnly(iso: string, locale: Locale): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return new Intl.DateTimeFormat(locale, {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(d);
+}
