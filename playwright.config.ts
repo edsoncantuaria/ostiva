@@ -1,18 +1,26 @@
 import { defineConfig } from "@playwright/test";
 
+// Porta incomum dedicada a este projeto para evitar conflito com outras
+// sessões/execuções que usam as portas padrão (4173/4179/3000).
+const PORT = 43173;
+
 export default defineConfig({
   testDir: "./e2e",
   timeout: 45000,
+  // Teto absoluto para a suíte inteira: se algo pendurar, falha em vez de rodar para sempre.
+  globalTimeout: 300000,
+  workers: 1,
   retries: 0,
   use: {
-    baseURL: "http://127.0.0.1:4173",
+    baseURL: `http://127.0.0.1:${PORT}`,
     trace: "retain-on-failure",
   },
   webServer: {
-    command:
-      "PORT=4173 DATABASE_PATH=./data/e2e.db UPLOADS_DIR=./data/e2e-uploads NODE_ENV=test node dist/server/index.js",
-    url: "http://127.0.0.1:4173/api/health",
+    command: `PORT=${PORT} DATABASE_PATH=./data/e2e.db UPLOADS_DIR=./data/e2e-uploads NODE_ENV=test node dist/server/index.js`,
+    url: `http://127.0.0.1:${PORT}/api/health`,
     reuseExistingServer: false,
-    timeout: 20000,
+    timeout: 30000,
+    stdout: "pipe",
+    stderr: "pipe",
   },
 });
