@@ -437,7 +437,7 @@ export function CustomDatePicker({
             <Button
               variant="ghost"
               size="sm"
-              aria-label="Mes anterior"
+              aria-label="Mês anterior"
               onClick={() => {
                 if (viewMonth === 0) {
                   setViewMonth(11);
@@ -453,7 +453,7 @@ export function CustomDatePicker({
             <Button
               variant="ghost"
               size="sm"
-              aria-label="Proximo mes"
+              aria-label="Próximo mês"
               onClick={() => {
                 if (viewMonth === 11) {
                   setViewMonth(0);
@@ -606,7 +606,7 @@ export function Modal({
 
 export function ActionMenu({
   items,
-  ariaLabel = "Mais acoes",
+  ariaLabel = "Mais ações",
 }: {
   items: Array<{ label: string; icon?: React.ReactNode; onClick: () => void; danger?: boolean }>;
   ariaLabel?: string;

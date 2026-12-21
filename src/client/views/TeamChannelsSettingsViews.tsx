@@ -228,8 +228,8 @@ export function TeamView({
                         ? dict.team.strategyLeastLoad
                         : dict.team.strategyRoundRobin}
                     </td>
-                    <td className="mono">{d.slaFirstResponseMinutes} min</td>
-                    <td className="mono">{d.memberIds.length}</td>
+                    <td className="num">{d.slaFirstResponseMinutes} min</td>
+                    <td className="num">{d.memberIds.length}</td>
                   </tr>
                 ))
               )}
@@ -400,7 +400,7 @@ export function TeamView({
             data-testid="dept-name-input"
           />
         </Field>
-        <Field label="Estrategia de distribuicao">
+        <Field label="Estratégia de distribuição">
           <CustomRadioGroup
             value={dStrategy}
             onChange={(v) => setDStrategy(v as "round_robin" | "least_load")}
@@ -461,7 +461,7 @@ export function TeamView({
             onChange={(e) => setCShortcut(e.target.value)}
           />
         </Field>
-        <Field label="Titulo">
+        <Field label="Título">
           <input className="input" value={cTitle} onChange={(e) => setCTitle(e.target.value)} />
         </Field>
         <Field label={dict.team.responseBody}>
@@ -864,7 +864,7 @@ export function SettingsView({
               <div key={row.label} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
                   <span>{row.label}</span>
-                  <span className="mono">
+                  <span className="num">
                     {row.used} / {row.max}
                   </span>
                 </div>

@@ -98,7 +98,7 @@ Incorporação por iframe:
 npm run seed:demo
 ```
 
-Cria a empresa de exemplo Atlas Operacoes (login admin `marina@atlas.example`, senha `ostiva123`, chat público em `/chat/atlas-operacoes`) com conversas, negócios, tarefas e relatórios de exemplo rotulados como dados de exemplo. O seed recusa `NODE_ENV=production` e recusa quando credenciais Meta estão configuradas — dado de demonstração nunca se mistura com espaço de trabalho real.
+Cria a empresa de exemplo Atlas Operações (login admin `marina@atlas.example`, senha `ostiva123`, chat público em `/chat/atlas-operacoes`) com conversas, negócios, tarefas e relatórios de exemplo rotulados como dados de exemplo. O seed recusa `NODE_ENV=production` e recusa quando credenciais Meta estão configuradas — dado de demonstração nunca se mistura com espaço de trabalho real.
 
 ## Limites de plano
 

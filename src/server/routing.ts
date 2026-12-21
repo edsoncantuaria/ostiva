@@ -356,7 +356,7 @@ export function ingestInboundEvent(
         companyId,
         assignedUserId,
         conversationId,
-        `Nova conversa atribuida de ${event.senderName}`,
+        `Nova conversa atribuída de ${event.senderName}`,
         now,
       );
     }

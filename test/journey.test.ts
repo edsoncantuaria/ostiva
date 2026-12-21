@@ -89,7 +89,7 @@ describe("Ostiva full API journey (fresh tenant, real persistence)", () => {
     const regA = await apiJson("/api/auth/register", {
       method: "POST",
       body: {
-        companyName: "Norte Logistica",
+        companyName: "Norte Logística",
         name: "Ana Admin",
         email: "ana@norte.example",
         password: "Password123!",
@@ -261,7 +261,7 @@ describe("Ostiva full API journey (fresh tenant, real persistence)", () => {
                   {
                     id: "wamid.unique.001",
                     from: "5511988887777",
-                    text: { body: "Quero cotacao para 12 atendentes" },
+                    text: { body: "Quero cotação para 12 atendentes" },
                   },
                 ],
               },
@@ -334,7 +334,7 @@ describe("Ostiva full API journey (fresh tenant, real persistence)", () => {
                 username: "lucas.prado",
                 phone: "+55 (11) 98888-7777",
               },
-              message: { mid: "igmid.001", text: "Tambem chamei pelo Instagram" },
+              message: { mid: "igmid.001", text: "Também chamei pelo Instagram" },
             },
           ],
         },
@@ -365,7 +365,7 @@ describe("Ostiva full API journey (fresh tenant, real persistence)", () => {
             {
               sender: { id: "ms_user_333" },
               sender_profile: { name: "=Formula Cliente" },
-              message: { mid: "msmid.001", text: "Duvida via Messenger" },
+              message: { mid: "msmid.001", text: "Dúvida via Messenger" },
             },
           ],
         },
@@ -391,7 +391,7 @@ describe("Ostiva full API journey (fresh tenant, real persistence)", () => {
         visitorId: "vis_test_1",
         name: "Visitante Web",
         email: "visitante@web.example",
-        body: "Ola pelo chat web",
+        body: "Olá pelo chat web",
       },
     });
     expect(webRes.status).toBe(201);
@@ -409,7 +409,7 @@ describe("Ostiva full API journey (fresh tenant, real persistence)", () => {
     const replyRes = await apiJson(`/api/conversations/${waConvId}/messages`, {
       method: "POST",
       cookie: cookieAgent,
-      body: { body: "Ola Lucas, recebemos seu pedido e ja estamos preparando a proposta." },
+      body: { body: "Olá Lucas, recebemos seu pedido e já estamos preparando a proposta." },
     });
     expect(replyRes.status).toBe(201);
     expect(sentOutbound.length).toBe(1);

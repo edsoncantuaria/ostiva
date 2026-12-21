@@ -142,12 +142,12 @@ export function createApp(options: CreateAppOptions = {}) {
     const password = body.password || "";
 
     if (!companyName || !name || !email.includes("@") || password.length < 6) {
-      return c.json({ error: "Dados de cadastro invalidos (senha minima de 6 caracteres)" }, 400);
+      return c.json({ error: "Dados de cadastro inválidos (senha mínima de 6 caracteres)" }, 400);
     }
 
     const exists = db.prepare(`SELECT id FROM users WHERE lower(email) = ?`).get(email);
     if (exists) {
-      return c.json({ error: "E-mail ja cadastrado" }, 409);
+      return c.json({ error: "E-mail já cadastrado" }, 409);
     }
 
     const now = new Date().toISOString();
@@ -168,7 +168,7 @@ export function createApp(options: CreateAppOptions = {}) {
     ).run(userId, companyId, name, email, hashPassword(password), now);
 
     // Default pipeline stages
-    const defaultStages = ["Novo contato", "Qualificacao", "Proposta", "Negociacao"];
+    const defaultStages = ["Novo contato", "Qualificação", "Proposta", "Negociação"];
     defaultStages.forEach((stageName, idx) => {
       db.prepare(
         `INSERT INTO pipeline_stages (id, company_id, name, position, archived, created_at)
@@ -226,7 +226,7 @@ export function createApp(options: CreateAppOptions = {}) {
       | undefined;
 
     if (!user || !user.active || !verifyPassword(password, user.password_hash)) {
-      return c.json({ error: "Credenciais invalidas" }, 401);
+      return c.json({ error: "Credenciais inválidas" }, 401);
     }
 
     const now = new Date().toISOString();
@@ -291,14 +291,14 @@ export function createApp(options: CreateAppOptions = {}) {
     const rawBody = await c.req.text();
     const signature = c.req.header("x-hub-signature-256");
     if (!verifyMetaSignature(rawBody, signature, env.META_APP_SECRET?.trim())) {
-      return c.json({ error: "Assinatura X-Hub-Signature-256 invalida" }, 401);
+      return c.json({ error: "Assinatura X-Hub-Signature-256 inválida" }, 401);
     }
 
     let payload: unknown;
     try {
       payload = JSON.parse(rawBody);
     } catch {
-      return c.json({ error: "Payload JSON invalido" }, 400);
+      return c.json({ error: "Payload JSON inválido" }, 400);
     }
 
     const events = normalizeMetaWebhookPayload(payload);
@@ -370,7 +370,7 @@ export function createApp(options: CreateAppOptions = {}) {
       .get(slug) as
       | { id: string; name: string; slug: string; avatar_url: string | null }
       | undefined;
-    if (!company) return c.json({ error: "Empresa nao encontrada" }, 404);
+    if (!company) return c.json({ error: "Empresa não encontrada" }, 404);
 
     const channel = db
       .prepare(
@@ -392,7 +392,7 @@ export function createApp(options: CreateAppOptions = {}) {
     const company = db.prepare(`SELECT id, name FROM companies WHERE slug = ?`).get(slug) as
       | { id: string; name: string }
       | undefined;
-    if (!company) return c.json({ error: "Empresa nao encontrada" }, 404);
+    if (!company) return c.json({ error: "Empresa não encontrada" }, 404);
 
     const channel = db
       .prepare(
@@ -403,7 +403,7 @@ export function createApp(options: CreateAppOptions = {}) {
       .get(company.id) as
       | { id: string; type: ChannelType; default_department_id: string | null }
       | undefined;
-    if (!channel) return c.json({ error: "Chat web nao configurado para esta empresa" }, 404);
+    if (!channel) return c.json({ error: "Chat web não configurado para esta empresa" }, 404);
 
     const body = (await c.req.json().catch(() => ({}))) as {
       visitorId?: string;
@@ -415,7 +415,7 @@ export function createApp(options: CreateAppOptions = {}) {
     const visitorId = (body.visitorId || "").trim();
     const messageBody = (body.body || "").trim();
     if (!visitorId || !messageBody) {
-      return c.json({ error: "visitorId e mensagem sao obrigatorios" }, 400);
+      return c.json({ error: "visitorId e mensagem são obrigatórios" }, 400);
     }
 
     const ingested = ingestInboundEvent(db, company.id, channel, {
@@ -466,7 +466,7 @@ export function createApp(options: CreateAppOptions = {}) {
     const company = db.prepare(`SELECT id FROM companies WHERE slug = ?`).get(slug) as
       | { id: string }
       | undefined;
-    if (!company) return c.json({ error: "Empresa nao encontrada" }, 404);
+    if (!company) return c.json({ error: "Empresa não encontrada" }, 404);
 
     const identity = db
       .prepare(
@@ -519,7 +519,7 @@ export function createApp(options: CreateAppOptions = {}) {
   // ---- Auth Middleware for all remaining /api/* routes ----
   app.use("/api/*", async (c, next) => {
     const raw = getCookie(c, SESSION_COOKIE);
-    if (!raw) return c.json({ error: "Sessao obrigatoria" }, 401);
+    if (!raw) return c.json({ error: "Sessão obrigatória" }, 401);
     const tokenHash = hashToken(raw);
     const row = db
       .prepare(
@@ -541,7 +541,7 @@ export function createApp(options: CreateAppOptions = {}) {
       | undefined;
 
     if (!row || !row.active || Date.parse(row.expires_at) < Date.now()) {
-      return c.json({ error: "Sessao invalida ou expirada" }, 401);
+      return c.json({ error: "Sessão inválida ou expirada" }, 401);
     }
 
     c.set("auth", {
@@ -557,7 +557,7 @@ export function createApp(options: CreateAppOptions = {}) {
   function requireRole(c: Context<AppEnv>, allowed: UserRole[]): Response | null {
     const auth = c.get("auth");
     if (!allowed.includes(auth.role)) {
-      return c.json({ error: "Permissao insuficiente para esta acao" }, 403);
+      return c.json({ error: "Permissão insuficiente para esta ação" }, 403);
     }
     return null;
   }
@@ -760,9 +760,9 @@ export function createApp(options: CreateAppOptions = {}) {
     if (contentType.includes("multipart/form-data")) {
       const form = await c.req.formData();
       const file = form.get("file");
-      if (!(file instanceof File)) return c.json({ error: "Arquivo obrigatorio" }, 400);
+      if (!(file instanceof File)) return c.json({ error: "Arquivo obrigatório" }, 400);
       if (!file.type.startsWith("image/")) {
-        return c.json({ error: "Apenas imagens sao permitidas" }, 400);
+        return c.json({ error: "Apenas imagens são permitidas" }, 400);
       }
       if (file.size > 2 * 1024 * 1024) {
         return c.json({ error: "Imagem excede o limite de 2 MB" }, 400);
@@ -774,7 +774,7 @@ export function createApp(options: CreateAppOptions = {}) {
       const match = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(
         body.dataUrl || "",
       );
-      if (!match) return c.json({ error: "Imagem base64 invalida" }, 400);
+      if (!match) return c.json({ error: "Imagem base64 inválida" }, 400);
       ext = match[1] === "image/jpeg" ? ".jpg" : match[1] === "image/webp" ? ".webp" : ".png";
       buffer = Buffer.from(match[2], "base64");
       if (buffer.length > 2 * 1024 * 1024) {
@@ -817,7 +817,7 @@ export function createApp(options: CreateAppOptions = {}) {
     if (activeCount >= comp.max_users) {
       return c.json(
         {
-          error: `Limite do plano atingido: maximo de ${comp.max_users} usuarios ativos`,
+          error: `Limite do plano atingido: máximo de ${comp.max_users} usuários ativos`,
           code: "PLAN_LIMIT_USERS",
         },
         403,
@@ -838,10 +838,10 @@ export function createApp(options: CreateAppOptions = {}) {
       body.role === "admin" || body.role === "supervisor" ? body.role : "agent";
 
     if (!name || !email.includes("@") || password.length < 6) {
-      return c.json({ error: "Nome, e-mail valido e senha (min. 6) sao obrigatorios" }, 400);
+      return c.json({ error: "Nome, e-mail válido e senha (min. 6) são obrigatórios" }, 400);
     }
     const existing = db.prepare(`SELECT id FROM users WHERE lower(email) = ?`).get(email);
-    if (existing) return c.json({ error: "E-mail ja cadastrado" }, 409);
+    if (existing) return c.json({ error: "E-mail já cadastrado" }, 409);
 
     const id = newId("usr");
     const now = new Date().toISOString();
@@ -873,13 +873,13 @@ export function createApp(options: CreateAppOptions = {}) {
     const targetId = c.req.param("id");
     const isSelf = targetId === auth.userId;
     if (!isSelf && auth.role !== "admin") {
-      return c.json({ error: "Permissao insuficiente" }, 403);
+      return c.json({ error: "Permissão insuficiente" }, 403);
     }
 
     const existing = db
       .prepare(`SELECT * FROM users WHERE id = ? AND company_id = ?`)
       .get(targetId, auth.companyId) as Record<string, unknown> | undefined;
-    if (!existing) return c.json({ error: "Usuario nao encontrado" }, 404);
+    if (!existing) return c.json({ error: "Usuário não encontrado" }, 404);
 
     const body = (await c.req.json().catch(() => ({}))) as {
       name?: string;
@@ -979,7 +979,7 @@ export function createApp(options: CreateAppOptions = {}) {
       memberIds?: string[];
     };
     const name = (body.name || "").trim();
-    if (!name) return c.json({ error: "Nome do departamento obrigatorio" }, 400);
+    if (!name) return c.json({ error: "Nome do departamento obrigatório" }, 400);
 
     const id = newId("dep");
     const now = new Date().toISOString();
@@ -1034,7 +1034,7 @@ export function createApp(options: CreateAppOptions = {}) {
     const existing = db
       .prepare(`SELECT * FROM departments WHERE id = ? AND company_id = ?`)
       .get(id, auth.companyId) as Record<string, unknown> | undefined;
-    if (!existing) return c.json({ error: "Departamento nao encontrado" }, 404);
+    if (!existing) return c.json({ error: "Departamento não encontrado" }, 404);
 
     const body = (await c.req.json().catch(() => ({}))) as {
       name?: string;
@@ -1113,7 +1113,7 @@ export function createApp(options: CreateAppOptions = {}) {
     const res = db
       .prepare(`UPDATE departments SET archived = 1 WHERE id = ? AND company_id = ?`)
       .run(id, auth.companyId);
-    if (res.changes === 0) return c.json({ error: "Departamento nao encontrado" }, 404);
+    if (res.changes === 0) return c.json({ error: "Departamento não encontrado" }, 404);
     return c.json({ ok: true });
   });
 
@@ -1154,7 +1154,7 @@ export function createApp(options: CreateAppOptions = {}) {
     if (activeCount >= comp.max_channels) {
       return c.json(
         {
-          error: `Limite do plano atingido: maximo de ${comp.max_channels} canais ativos`,
+          error: `Limite do plano atingido: máximo de ${comp.max_channels} canais ativos`,
           code: "PLAN_LIMIT_CHANNELS",
         },
         403,
@@ -1170,19 +1170,19 @@ export function createApp(options: CreateAppOptions = {}) {
     };
     const validTypes: ChannelType[] = ["whatsapp", "instagram", "messenger", "webchat"];
     if (!body.type || !validTypes.includes(body.type)) {
-      return c.json({ error: "Tipo de canal invalido" }, 400);
+      return c.json({ error: "Tipo de canal inválido" }, 400);
     }
     const name = (body.name || "").trim();
     const externalId = (body.externalId || "").trim() || (body.type === "webchat" ? comp.slug : "");
     if (!name || !externalId) {
-      return c.json({ error: "Nome e identificador externo do canal sao obrigatorios" }, 400);
+      return c.json({ error: "Nome e identificador externo do canal são obrigatórios" }, 400);
     }
 
     if (body.defaultDepartmentId) {
       const dept = db
         .prepare(`SELECT id FROM departments WHERE id = ? AND company_id = ?`)
         .get(body.defaultDepartmentId, auth.companyId);
-      if (!dept) return c.json({ error: "Departamento padrao nao encontrado" }, 404);
+      if (!dept) return c.json({ error: "Departamento padrão não encontrado" }, 404);
     }
 
     const id = newId("chn");
@@ -1203,7 +1203,7 @@ export function createApp(options: CreateAppOptions = {}) {
         now,
       );
     } catch {
-      return c.json({ error: "Canal com mesmo tipo e identificador externo ja existe" }, 409);
+      return c.json({ error: "Canal com mesmo tipo e identificador externo já existe" }, 409);
     }
 
     return c.json(
@@ -1232,7 +1232,7 @@ export function createApp(options: CreateAppOptions = {}) {
     const existing = db
       .prepare(`SELECT * FROM channels WHERE id = ? AND company_id = ?`)
       .get(id, auth.companyId) as Record<string, unknown> | undefined;
-    if (!existing) return c.json({ error: "Canal nao encontrado" }, 404);
+    if (!existing) return c.json({ error: "Canal não encontrado" }, 404);
 
     const body = (await c.req.json().catch(() => ({}))) as {
       name?: string;
@@ -1282,7 +1282,7 @@ export function createApp(options: CreateAppOptions = {}) {
     const res = db
       .prepare(`UPDATE channels SET active = 0 WHERE id = ? AND company_id = ?`)
       .run(id, auth.companyId);
-    if (res.changes === 0) return c.json({ error: "Canal nao encontrado" }, 404);
+    if (res.changes === 0) return c.json({ error: "Canal não encontrado" }, 404);
     return c.json({ ok: true });
   });
 
@@ -1331,7 +1331,7 @@ export function createApp(options: CreateAppOptions = {}) {
       notes?: string;
     };
     const name = (body.name || "").trim();
-    if (!name) return c.json({ error: "Nome do contato obrigatorio" }, 400);
+    if (!name) return c.json({ error: "Nome do contato obrigatório" }, 400);
 
     const id = newId("cnt");
     const now = new Date().toISOString();
@@ -1364,7 +1364,7 @@ export function createApp(options: CreateAppOptions = {}) {
     const row = db
       .prepare(`SELECT * FROM contacts WHERE id = ? AND company_id = ?`)
       .get(id, auth.companyId) as Record<string, unknown> | undefined;
-    if (!row) return c.json({ error: "Contato nao encontrado" }, 404);
+    if (!row) return c.json({ error: "Contato não encontrado" }, 404);
 
     const identities = db
       .prepare(`SELECT * FROM contact_identities WHERE contact_id = ? AND company_id = ?`)
@@ -1409,7 +1409,7 @@ export function createApp(options: CreateAppOptions = {}) {
     const existing = db
       .prepare(`SELECT * FROM contacts WHERE id = ? AND company_id = ?`)
       .get(id, auth.companyId) as Record<string, unknown> | undefined;
-    if (!existing) return c.json({ error: "Contato nao encontrado" }, 404);
+    if (!existing) return c.json({ error: "Contato não encontrado" }, 404);
 
     const body = (await c.req.json().catch(() => ({}))) as {
       name?: string;
@@ -1467,7 +1467,7 @@ export function createApp(options: CreateAppOptions = {}) {
     };
     const { sourceContactId, targetContactId } = body;
     if (!sourceContactId || !targetContactId || sourceContactId === targetContactId) {
-      return c.json({ error: "Contatos de origem e destino distintos sao obrigatorios" }, 400);
+      return c.json({ error: "Contatos de origem e destino distintos são obrigatórios" }, 400);
     }
 
     const source = db
@@ -1476,7 +1476,7 @@ export function createApp(options: CreateAppOptions = {}) {
     const target = db
       .prepare(`SELECT * FROM contacts WHERE id = ? AND company_id = ?`)
       .get(targetContactId, auth.companyId) as Record<string, unknown> | undefined;
-    if (!source || !target) return c.json({ error: "Contato nao encontrado" }, 404);
+    if (!source || !target) return c.json({ error: "Contato não encontrado" }, 404);
 
     const mergedTags = Array.from(
       new Set([
@@ -1605,7 +1605,7 @@ export function createApp(options: CreateAppOptions = {}) {
          WHERE c.id = ? AND c.company_id = ?`,
       )
       .get(id, auth.companyId) as Record<string, unknown> | undefined;
-    if (!row) return c.json({ error: "Conversa nao encontrada" }, 404);
+    if (!row) return c.json({ error: "Conversa não encontrada" }, 404);
 
     const messages = db
       .prepare(
@@ -1666,14 +1666,14 @@ export function createApp(options: CreateAppOptions = {}) {
          WHERE c.id = ? AND c.company_id = ?`,
       )
       .get(id, auth.companyId) as Record<string, unknown> | undefined;
-    if (!conv) return c.json({ error: "Conversa nao encontrada" }, 404);
+    if (!conv) return c.json({ error: "Conversa não encontrada" }, 404);
 
     const body = (await c.req.json().catch(() => ({}))) as {
       body?: string;
       internal?: boolean;
     };
     const text = (body.body || "").trim();
-    if (!text) return c.json({ error: "Texto da mensagem obrigatorio" }, 400);
+    if (!text) return c.json({ error: "Texto da mensagem obrigatório" }, 400);
 
     const now = new Date().toISOString();
     const messageId = newId("msg");
@@ -1714,7 +1714,7 @@ export function createApp(options: CreateAppOptions = {}) {
           auth.companyId,
           targetUid,
           id,
-          `${auth.userName} mencionou voce em uma nota interna`,
+          `${auth.userName} mencionou você em uma nota interna`,
           now,
         );
       }
@@ -1794,12 +1794,12 @@ export function createApp(options: CreateAppOptions = {}) {
       .get(id, auth.companyId) as
       | { id: string; contact_name: string; company_name: string }
       | undefined;
-    if (!conv) return c.json({ error: "Conversa nao encontrada" }, 404);
+    if (!conv) return c.json({ error: "Conversa não encontrada" }, 404);
 
     if (!aiProvider.isConfigured()) {
       return c.json({
         configured: false,
-        message: "Assistente de IA nao configurado (defina AI_API_URL, AI_API_KEY e AI_MODEL)",
+        message: "Assistente de IA não configurado (defina AI_API_URL, AI_API_KEY e AI_MODEL)",
       });
     }
 
@@ -1836,7 +1836,7 @@ export function createApp(options: CreateAppOptions = {}) {
          WHERE c.id = ? AND c.company_id = ?`,
       )
       .get(id, auth.companyId) as Record<string, unknown> | undefined;
-    if (!conv) return c.json({ error: "Conversa nao encontrada" }, 404);
+    if (!conv) return c.json({ error: "Conversa não encontrada" }, 404);
 
     const body = (await c.req.json().catch(() => ({}))) as {
       departmentId?: string | null;
@@ -1851,7 +1851,7 @@ export function createApp(options: CreateAppOptions = {}) {
       const dept = db
         .prepare(`SELECT id, name FROM departments WHERE id = ? AND company_id = ?`)
         .get(targetDeptId, auth.companyId) as { id: string; name: string } | undefined;
-      if (!dept) return c.json({ error: "Departamento destino nao encontrado" }, 404);
+      if (!dept) return c.json({ error: "Departamento destino não encontrado" }, 404);
       targetDeptName = dept.name;
     }
 
@@ -1861,7 +1861,7 @@ export function createApp(options: CreateAppOptions = {}) {
         const usr = db
           .prepare(`SELECT id FROM users WHERE id = ? AND company_id = ? AND active = 1`)
           .get(body.assignedUserId, auth.companyId);
-        if (!usr) return c.json({ error: "Atendente destino nao encontrado" }, 404);
+        if (!usr) return c.json({ error: "Atendente destino não encontrado" }, 404);
       }
       targetUserId = body.assignedUserId;
     } else if (targetDeptId && targetDeptId !== conv.department_id) {
@@ -1933,7 +1933,7 @@ export function createApp(options: CreateAppOptions = {}) {
     const res = db
       .prepare(`UPDATE conversations SET assigned_user_id = ? WHERE id = ? AND company_id = ?`)
       .run(auth.userId, id, auth.companyId);
-    if (res.changes === 0) return c.json({ error: "Conversa nao encontrada" }, 404);
+    if (res.changes === 0) return c.json({ error: "Conversa não encontrada" }, 404);
     db.prepare(
       `INSERT INTO messages (id, company_id, conversation_id, direction, sender_type, sender_user_id, body, delivery_status, created_at)
        VALUES (?, ?, ?, 'system', 'system', ?, ?, 'sent', ?)`,
@@ -1954,7 +1954,7 @@ export function createApp(options: CreateAppOptions = {}) {
     const res = db
       .prepare(`UPDATE conversations SET assigned_user_id = NULL WHERE id = ? AND company_id = ?`)
       .run(id, auth.companyId);
-    if (res.changes === 0) return c.json({ error: "Conversa nao encontrada" }, 404);
+    if (res.changes === 0) return c.json({ error: "Conversa não encontrada" }, 404);
     db.prepare(
       `INSERT INTO messages (id, company_id, conversation_id, direction, sender_type, sender_user_id, body, delivery_status, created_at)
        VALUES (?, ?, ?, 'system', 'system', ?, ?, 'sent', ?)`,
@@ -1975,7 +1975,7 @@ export function createApp(options: CreateAppOptions = {}) {
     const existing = db
       .prepare(`SELECT * FROM conversations WHERE id = ? AND company_id = ?`)
       .get(id, auth.companyId) as Record<string, unknown> | undefined;
-    if (!existing) return c.json({ error: "Conversa nao encontrada" }, 404);
+    if (!existing) return c.json({ error: "Conversa não encontrada" }, 404);
 
     const body = (await c.req.json().catch(() => ({}))) as {
       status?: "open" | "pending" | "resolved";
@@ -2083,7 +2083,7 @@ export function createApp(options: CreateAppOptions = {}) {
     const title = (body.title || "").trim();
     const text = (body.body || "").trim();
     if (!shortcut || !title || !text) {
-      return c.json({ error: "Atalho, titulo e texto sao obrigatorios" }, 400);
+      return c.json({ error: "Atalho, título e texto são obrigatórios" }, 400);
     }
     const id = newId("can");
     const now = new Date().toISOString();
@@ -2111,7 +2111,7 @@ export function createApp(options: CreateAppOptions = {}) {
     const res = db
       .prepare(`DELETE FROM canned_responses WHERE id = ? AND company_id = ?`)
       .run(c.req.param("id"), auth.companyId);
-    if (res.changes === 0) return c.json({ error: "Resposta rapida nao encontrada" }, 404);
+    if (res.changes === 0) return c.json({ error: "Resposta rápida não encontrada" }, 404);
     return c.json({ ok: true });
   });
 
@@ -2139,7 +2139,7 @@ export function createApp(options: CreateAppOptions = {}) {
     const auth = c.get("auth");
     const body = (await c.req.json().catch(() => ({}))) as { name?: string };
     const name = (body.name || "").trim();
-    if (!name) return c.json({ error: "Nome da etapa obrigatorio" }, 400);
+    if (!name) return c.json({ error: "Nome da etapa obrigatório" }, 400);
     const maxPos = (
       db
         .prepare(
@@ -2163,7 +2163,7 @@ export function createApp(options: CreateAppOptions = {}) {
     const existing = db
       .prepare(`SELECT * FROM pipeline_stages WHERE id = ? AND company_id = ?`)
       .get(id, auth.companyId) as Record<string, unknown> | undefined;
-    if (!existing) return c.json({ error: "Etapa nao encontrada" }, 404);
+    if (!existing) return c.json({ error: "Etapa não encontrada" }, 404);
     const body = (await c.req.json().catch(() => ({}))) as {
       name?: string;
       position?: number;
@@ -2212,14 +2212,14 @@ export function createApp(options: CreateAppOptions = {}) {
       const conv = db
         .prepare(`SELECT id, contact_id FROM conversations WHERE id = ? AND company_id = ?`)
         .get(body.conversationId, auth.companyId) as { id: string; contact_id: string } | undefined;
-      if (!conv) return c.json({ error: "Conversa nao encontrada" }, 404);
+      if (!conv) return c.json({ error: "Conversa não encontrada" }, 404);
       if (!contactId) contactId = conv.contact_id;
     }
 
     const contact = db
       .prepare(`SELECT id, name FROM contacts WHERE id = ? AND company_id = ?`)
       .get(contactId, auth.companyId) as { id: string; name: string } | undefined;
-    if (!contact) return c.json({ error: "Contato nao encontrado" }, 404);
+    if (!contact) return c.json({ error: "Contato não encontrado" }, 404);
 
     let stageId = body.stageId || "";
     if (!stageId) {
@@ -2228,16 +2228,16 @@ export function createApp(options: CreateAppOptions = {}) {
           `SELECT id FROM pipeline_stages WHERE company_id = ? AND archived = 0 ORDER BY position ASC LIMIT 1`,
         )
         .get(auth.companyId) as { id: string } | undefined;
-      if (!firstStage) return c.json({ error: "Nenhuma etapa de pipeline disponivel" }, 400);
+      if (!firstStage) return c.json({ error: "Nenhuma etapa de pipeline disponível" }, 400);
       stageId = firstStage.id;
     } else {
       const st = db
         .prepare(`SELECT id FROM pipeline_stages WHERE id = ? AND company_id = ?`)
         .get(stageId, auth.companyId);
-      if (!st) return c.json({ error: "Etapa nao encontrada" }, 404);
+      if (!st) return c.json({ error: "Etapa não encontrada" }, 404);
     }
 
-    const title = (body.title || "").trim() || `Negocio — ${contact.name}`;
+    const title = (body.title || "").trim() || `Negócio — ${contact.name}`;
     const valueCents = Math.max(0, Math.round(body.valueCents || 0));
     const probability = Math.min(100, Math.max(0, Math.round(body.probability ?? 50)));
     const id = newId("dl");
@@ -2279,7 +2279,7 @@ export function createApp(options: CreateAppOptions = {}) {
     const existing = db
       .prepare(`SELECT * FROM deals WHERE id = ? AND company_id = ?`)
       .get(id, auth.companyId) as Record<string, unknown> | undefined;
-    if (!existing) return c.json({ error: "Negocio nao encontrado" }, 404);
+    if (!existing) return c.json({ error: "Negócio não encontrado" }, 404);
 
     const body = (await c.req.json().catch(() => ({}))) as {
       stageId?: string;
@@ -2294,7 +2294,7 @@ export function createApp(options: CreateAppOptions = {}) {
       const st = db
         .prepare(`SELECT id FROM pipeline_stages WHERE id = ? AND company_id = ?`)
         .get(body.stageId, auth.companyId);
-      if (!st) return c.json({ error: "Etapa nao encontrada" }, 404);
+      if (!st) return c.json({ error: "Etapa não encontrada" }, 404);
     }
 
     const nextStage = body.stageId || String(existing.stage_id);
@@ -2392,7 +2392,7 @@ export function createApp(options: CreateAppOptions = {}) {
     const title = (body.title || "").trim();
     const dueAt = (body.dueAt || "").trim();
     if (!title || !dueAt) {
-      return c.json({ error: "Titulo e prazo da tarefa sao obrigatorios" }, 400);
+      return c.json({ error: "Título e prazo da tarefa são obrigatórios" }, 400);
     }
 
     let contactId = body.contactId || null;
@@ -2400,7 +2400,7 @@ export function createApp(options: CreateAppOptions = {}) {
       const conv = db
         .prepare(`SELECT contact_id FROM conversations WHERE id = ? AND company_id = ?`)
         .get(body.conversationId, auth.companyId) as { contact_id: string } | undefined;
-      if (!conv) return c.json({ error: "Conversa nao encontrada" }, 404);
+      if (!conv) return c.json({ error: "Conversa não encontrada" }, 404);
       if (!contactId) contactId = conv.contact_id;
     }
 
@@ -2444,7 +2444,7 @@ export function createApp(options: CreateAppOptions = {}) {
     const existing = db
       .prepare(`SELECT * FROM tasks WHERE id = ? AND company_id = ?`)
       .get(id, auth.companyId) as Record<string, unknown> | undefined;
-    if (!existing) return c.json({ error: "Tarefa nao encontrada" }, 404);
+    if (!existing) return c.json({ error: "Tarefa não encontrada" }, 404);
 
     const body = (await c.req.json().catch(() => ({}))) as {
       title?: string;

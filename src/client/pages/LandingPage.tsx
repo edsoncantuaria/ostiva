@@ -19,7 +19,7 @@ const ROUTING_SCENARIOS = [
     channelId: "whatsapp",
     channelName: "WhatsApp",
     sender: "Henrique Almeida",
-    preview: "Cotacao para 3 filas comerciais",
+    preview: "Cotação para 3 filas comerciais",
     time: "09:14",
     department: "Comercial",
     agent: "Camila Rocha",
@@ -29,7 +29,7 @@ const ROUTING_SCENARIOS = [
     channelId: "instagram",
     channelName: "Instagram",
     sender: "@leticia.bastos",
-    preview: "Duvida sobre 2 times de venda",
+    preview: "Dúvida sobre 2 times de venda",
     time: "09:15",
     department: "Venda",
     agent: "Bruno Tavares",
@@ -39,7 +39,7 @@ const ROUTING_SCENARIOS = [
     channelId: "messenger",
     channelName: "Messenger",
     sender: "Diego Vasconcelos",
-    preview: "Exportacao mensal CSV e JSON",
+    preview: "Exportação mensal CSV e JSON",
     time: "09:16",
     department: "Comercial",
     agent: "Rafael Nogueira",
@@ -49,7 +49,7 @@ const ROUTING_SCENARIOS = [
     channelId: "webchat",
     channelName: "Chat web",
     sender: "Fernanda Melo",
-    preview: "Ajuste de horario de SLA",
+    preview: "Ajuste de horário de SLA",
     time: "09:17",
     department: "Suporte",
     agent: "Camila Rocha",
@@ -255,7 +255,7 @@ export function LandingPage({
                       </div>
                       <div style={{ fontSize: 12, color: "var(--ink-muted)" }}>{dept.agents}</div>
                       <div className="mono" style={{ fontSize: 11, color: "var(--accent)" }}>
-                        {isTarget ? `Atribuido: ${activeRoute.agent}` : dept.strategy}
+                        {isTarget ? `Atribuído: ${activeRoute.agent}` : dept.strategy}
                       </div>
                     </div>
                   );
@@ -284,27 +284,27 @@ export function LandingPage({
             </p>
             <div className="sample-pipeline">
               <div className="sample-stage">
-                <span className="routing-col-title">Qualificacao</span>
+                <span className="routing-col-title">Qualificação</span>
                 <div className="deal-card">
                   <strong style={{ fontSize: 13 }}>Atlas — 3 filas</strong>
                   <span style={{ fontSize: 12, color: "var(--ink-muted)" }}>
                     WhatsApp · Comercial
                   </span>
-                  <span className="mono">R$ 14.800 · 70%</span>
+                  <span className="num">R$ 14.800 · 70%</span>
                 </div>
               </div>
               <div className="sample-stage">
                 <span className="routing-col-title">Proposta</span>
                 <div className="deal-card">
-                  <strong style={{ fontSize: 13 }}>Expansao 2 times</strong>
+                  <strong style={{ fontSize: 13 }}>Expansão 2 times</strong>
                   <span style={{ fontSize: 12, color: "var(--ink-muted)" }}>Instagram · Venda</span>
-                  <span className="mono">R$ 8.900 · 85%</span>
+                  <span className="num">R$ 8.900 · 85%</span>
                 </div>
               </div>
               <div className="sample-stage">
                 <span className="routing-col-title">Fechamento</span>
                 <div className="deal-card">
-                  <strong style={{ fontSize: 13 }}>Norte Logistica</strong>
+                  <strong style={{ fontSize: 13 }}>Norte Logística</strong>
                   <span style={{ fontSize: 12, color: "var(--ink-muted)" }}>Chat web · Venda</span>
                   <span className="badge badge-ok">
                     <CheckCircle2 size={12} />

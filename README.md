@@ -98,7 +98,7 @@ Embed it with an iframe:
 npm run seed:demo
 ```
 
-Creates the example company Atlas Operacoes (admin login `marina@atlas.example`, password `ostiva123`, public chat at `/chat/atlas-operacoes`) with sample conversations, deals, tasks and reports labeled as examples. The seed refuses to run with `NODE_ENV=production` and refuses when Meta credentials are present — demo data never mixes with a real workspace.
+Creates the example company Atlas Operações (admin login `marina@atlas.example`, password `ostiva123`, public chat at `/chat/atlas-operacoes`) with sample conversations, deals, tasks and reports labeled as examples. The seed refuses to run with `NODE_ENV=production` and refuses when Meta credentials are present — demo data never mixes with a real workspace.
 
 ## Plan limits
 

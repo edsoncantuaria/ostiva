@@ -308,7 +308,7 @@ export function InboxView({
         conversationId: detail.conversation.id,
         contactId: detail.contact.id,
         stageId: dealStage || stages[0]?.id,
-        title: dealTitle.trim() || `Negocio — ${detail.contact.name}`,
+        title: dealTitle.trim() || `Negócio — ${detail.contact.name}`,
         valueCents: Math.round(Number(dealValue.replace(",", ".") || 0) * 100),
       },
     });
@@ -536,7 +536,7 @@ export function InboxView({
                         {conv.contactName}
                       </strong>
                     </div>
-                    <span className="mono" style={{ color: "var(--ink-muted)", flexShrink: 0 }}>
+                    <span className="num" style={{ color: "var(--ink-muted)", flexShrink: 0 }}>
                       {formatDateTime(conv.lastMessageAt, locale)}
                     </span>
                   </div>
@@ -701,7 +701,7 @@ export function InboxView({
                       )}
                       <div>{m.body}</div>
                       <div
-                        className="mono"
+                        className="num"
                         style={{
                           fontSize: 11,
                           marginTop: 4,
@@ -863,7 +863,7 @@ export function InboxView({
                   size="sm"
                   onClick={() => {
                     setDealStage(stages[0]?.id || "");
-                    setDealTitle(`Negocio — ${detail.contact.name}`);
+                    setDealTitle(`Negócio — ${detail.contact.name}`);
                     setDealModalOpen(true);
                   }}
                 >
@@ -883,7 +883,7 @@ export function InboxView({
                         <Briefcase size={13} />
                         <span>{dl.title}</span>
                       </div>
-                      <div className="mono" style={{ color: "var(--ink-muted)" }}>
+                      <div className="num" style={{ color: "var(--ink-muted)" }}>
                         {dl.stageName} · {formatCurrency(dl.valueCents, locale)} · {dl.probability}%
                       </div>
                     </div>
@@ -919,7 +919,7 @@ export function InboxView({
                         <Zap size={13} />
                         <span>{tk.title}</span>
                       </div>
-                      <div className="mono" style={{ color: "var(--ink-muted)" }}>
+                      <div className="num" style={{ color: "var(--ink-muted)" }}>
                         {formatDateOnly(tk.dueAt, locale)} · {tk.status}
                       </div>
                     </div>
@@ -960,7 +960,7 @@ export function InboxView({
             value={transferUser}
             onChange={setTransferUser}
             options={[
-              { value: "__auto__", label: "Distribuicao automatica" },
+              { value: "__auto__", label: "Distribuição automática" },
               { value: "", label: dict.inbox.unassigned },
               ...users.filter((u) => u.active).map((u) => ({ value: u.id, label: u.name })),
             ]}

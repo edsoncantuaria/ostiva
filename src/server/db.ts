@@ -20,7 +20,7 @@ function migrate(db: DatabaseSync): void {
       name TEXT NOT NULL,
       slug TEXT NOT NULL UNIQUE,
       avatar_url TEXT,
-      plan_name TEXT NOT NULL DEFAULT 'Operacao',
+      plan_name TEXT NOT NULL DEFAULT 'Operação',
       max_users INTEGER NOT NULL DEFAULT 25,
       max_channels INTEGER NOT NULL DEFAULT 8,
       max_conversations_month INTEGER NOT NULL DEFAULT 2000,

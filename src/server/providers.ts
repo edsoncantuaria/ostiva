@@ -39,7 +39,7 @@ export function createMetaProvider(env: NodeJS.ProcessEnv = process.env): Outbou
         return {
           ok: false,
           status: "failed",
-          error: "META_ACCESS_TOKEN nao configurado para envio externo",
+          error: "META_ACCESS_TOKEN não configurado para envio externo",
         };
       }
 
@@ -129,7 +129,7 @@ export function createAiProvider(env: NodeJS.ProcessEnv = process.env): AiProvid
     },
     async suggestReply(input) {
       if (!apiUrl || !apiKey || !model) {
-        return { ok: false, error: "AI_API_URL, AI_API_KEY ou AI_MODEL nao configurados" };
+        return { ok: false, error: "AI_API_URL, AI_API_KEY ou AI_MODEL não configurados" };
       }
       try {
         const res = await fetch(apiUrl, {

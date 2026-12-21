@@ -21,7 +21,7 @@ async function waitForHealth(url: string, timeoutMs = 15000): Promise<void> {
     }
     await new Promise((r) => setTimeout(r, 250));
   }
-  throw new Error("Servidor de capturas nao respondeu no tempo limite");
+  throw new Error("Servidor de capturas não respondeu no tempo limite");
 }
 
 async function main() {
