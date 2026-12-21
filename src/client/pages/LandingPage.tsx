@@ -11,50 +11,67 @@ import {
   Users,
 } from "lucide-react";
 import type { Locale } from "@shared/types";
-import type { Dictionary } from "../i18n";
+import { formatMinutes, formatPercent, formatSampleBrl, type Dictionary } from "../i18n";
 import { BrandMark, Button, LanguageSwitcher } from "../components/ui";
 
-const ROUTING_SCENARIOS = [
+type DepartmentId = "commercial" | "sales" | "support";
+
+const ROUTING_SCENARIOS: Array<{
+  channelId: string;
+  channelName: string | null;
+  sender: string;
+  time: string;
+  department: DepartmentId;
+  agent: string;
+}> = [
   {
     channelId: "whatsapp",
     channelName: "WhatsApp",
     sender: "Henrique Almeida",
-    preview: "Cotação para 3 filas comerciais",
     time: "09:14",
-    department: "Comercial",
+    department: "commercial",
     agent: "Camila Rocha",
-    sla: "SLA 15m",
   },
   {
     channelId: "instagram",
     channelName: "Instagram",
     sender: "@leticia.bastos",
-    preview: "Dúvida sobre 2 times de venda",
     time: "09:15",
-    department: "Venda",
+    department: "sales",
     agent: "Bruno Tavares",
-    sla: "SLA 10m",
   },
   {
     channelId: "messenger",
     channelName: "Messenger",
     sender: "Diego Vasconcelos",
-    preview: "Exportação mensal CSV e JSON",
     time: "09:16",
-    department: "Comercial",
+    department: "commercial",
     agent: "Rafael Nogueira",
-    sla: "SLA 15m",
   },
   {
     channelId: "webchat",
-    channelName: "Chat web",
+    channelName: null,
     sender: "Fernanda Melo",
-    preview: "Ajuste de horário de SLA",
     time: "09:17",
-    department: "Suporte",
+    department: "support",
     agent: "Camila Rocha",
-    sla: "SLA 20m",
   },
+];
+
+const DEPARTMENT_CARDS: Array<{
+  id: DepartmentId;
+  strategy: "roundRobin" | "leastLoad";
+  agents: string;
+  slaMinutes: number;
+}> = [
+  {
+    id: "commercial",
+    strategy: "roundRobin",
+    agents: "Camila Rocha, Rafael Nogueira",
+    slaMinutes: 15,
+  },
+  { id: "sales", strategy: "leastLoad", agents: "Bruno Tavares, Marina Duarte", slaMinutes: 10 },
+  { id: "support", strategy: "roundRobin", agents: "Camila Rocha", slaMinutes: 20 },
 ];
 
 function ChannelIcon({ id }: { id: string }) {
@@ -86,22 +103,12 @@ export function LandingPage({
     return () => window.clearInterval(timer);
   }, []);
 
+  const sample = dict.landing.sample;
+  const channelName = (item: (typeof ROUTING_SCENARIOS)[number]) =>
+    item.channelName ?? sample.webchat;
   const activeRoute = ROUTING_SCENARIOS[activeIndex];
-  const deptCards = [
-    {
-      name: "Comercial",
-      strategy: "Round-robin",
-      agents: "Camila Rocha, Rafael Nogueira",
-      sla: "15 min",
-    },
-    {
-      name: "Venda",
-      strategy: "Menor carga",
-      agents: "Bruno Tavares, Marina Duarte",
-      sla: "10 min",
-    },
-    { name: "Suporte", strategy: "Round-robin", agents: "Camila Rocha", sla: "20 min" },
-  ];
+  const activeChannelName = channelName(activeRoute);
+  const activeDepartment = sample.departments[activeRoute.department];
 
   return (
     <div className="landing-shell">
@@ -155,7 +162,7 @@ export function LandingPage({
                   <span>{dict.landing.routingLabel}</span>
                 </span>
                 <span className="mono" style={{ color: "var(--ink-muted)" }}>
-                  {activeRoute.channelName} → {activeRoute.department} ({activeRoute.agent})
+                  {activeChannelName} → {activeDepartment} ({activeRoute.agent})
                 </span>
               </div>
               <span className="badge badge-neutral">{dict.landing.sampleBadge}</span>
@@ -190,14 +197,16 @@ export function LandingPage({
                           }}
                         >
                           <ChannelIcon id={item.channelId} />
-                          <span>{item.channelName}</span>
+                          <span>{channelName(item)}</span>
                         </span>
                         <span className="mono" style={{ color: "var(--ink-muted)" }}>
                           {item.time}
                         </span>
                       </div>
                       <div style={{ fontSize: 13, fontWeight: 500 }}>{item.sender}</div>
-                      <div style={{ fontSize: 12, color: "var(--ink-muted)" }}>{item.preview}</div>
+                      <div style={{ fontSize: 12, color: "var(--ink-muted)" }}>
+                        {sample.previews[idx]}
+                      </div>
                     </button>
                   );
                 })}
@@ -217,17 +226,17 @@ export function LandingPage({
                     color: "#ffffff",
                   }}
                 >
-                  {activeRoute.channelId} → {activeRoute.department}
+                  {activeRoute.channelId} → {activeDepartment}
                 </div>
               </div>
 
               <div className="routing-col">
                 <span className="routing-col-title">{dict.landing.departmentsTitle}</span>
-                {deptCards.map((dept) => {
-                  const isTarget = dept.name === activeRoute.department;
+                {DEPARTMENT_CARDS.map((dept) => {
+                  const isTarget = dept.id === activeRoute.department;
                   return (
                     <div
-                      key={dept.name}
+                      key={dept.id}
                       className={`route-card stagger-item${isTarget ? " route-card--dept-active" : ""}`}
                     >
                       <div
@@ -246,16 +255,18 @@ export function LandingPage({
                           }}
                         >
                           <Users size={14} />
-                          <span>{dept.name}</span>
+                          <span>{sample.departments[dept.id]}</span>
                         </span>
                         <span className="badge badge-ok">
                           <CheckCircle2 size={12} />
-                          <span>SLA {dept.sla}</span>
+                          <span>SLA {formatMinutes(dept.slaMinutes, locale)}</span>
                         </span>
                       </div>
                       <div style={{ fontSize: 12, color: "var(--ink-muted)" }}>{dept.agents}</div>
                       <div className="mono" style={{ fontSize: 11, color: "var(--accent)" }}>
-                        {isTarget ? `Atribuído: ${activeRoute.agent}` : dept.strategy}
+                        {isTarget
+                          ? `${sample.assigned}: ${activeRoute.agent}`
+                          : sample.strategies[dept.strategy]}
                       </div>
                     </div>
                   );
@@ -284,31 +295,39 @@ export function LandingPage({
             </p>
             <div className="sample-pipeline">
               <div className="sample-stage">
-                <span className="routing-col-title">Qualificação</span>
+                <span className="routing-col-title">{sample.stages.qualification}</span>
                 <div className="deal-card">
-                  <strong style={{ fontSize: 13 }}>Atlas — 3 filas</strong>
+                  <strong style={{ fontSize: 13 }}>{sample.deals.atlas}</strong>
                   <span style={{ fontSize: 12, color: "var(--ink-muted)" }}>
-                    WhatsApp · Comercial
+                    WhatsApp · {sample.departments.commercial}
                   </span>
-                  <span className="num">R$ 14.800 · 70%</span>
+                  <span className="num">
+                    {formatSampleBrl(14800, locale)} · {formatPercent(70, locale)}
+                  </span>
                 </div>
               </div>
               <div className="sample-stage">
-                <span className="routing-col-title">Proposta</span>
+                <span className="routing-col-title">{sample.stages.proposal}</span>
                 <div className="deal-card">
-                  <strong style={{ fontSize: 13 }}>Expansão 2 times</strong>
-                  <span style={{ fontSize: 12, color: "var(--ink-muted)" }}>Instagram · Venda</span>
-                  <span className="num">R$ 8.900 · 85%</span>
+                  <strong style={{ fontSize: 13 }}>{sample.deals.expansion}</strong>
+                  <span style={{ fontSize: 12, color: "var(--ink-muted)" }}>
+                    Instagram · {sample.departments.sales}
+                  </span>
+                  <span className="num">
+                    {formatSampleBrl(8900, locale)} · {formatPercent(85, locale)}
+                  </span>
                 </div>
               </div>
               <div className="sample-stage">
-                <span className="routing-col-title">Fechamento</span>
+                <span className="routing-col-title">{sample.stages.closing}</span>
                 <div className="deal-card">
                   <strong style={{ fontSize: 13 }}>Norte Logística</strong>
-                  <span style={{ fontSize: 12, color: "var(--ink-muted)" }}>Chat web · Venda</span>
+                  <span style={{ fontSize: 12, color: "var(--ink-muted)" }}>
+                    {sample.webchat} · {sample.departments.sales}
+                  </span>
                   <span className="badge badge-ok">
                     <CheckCircle2 size={12} />
-                    <span>Ganho</span>
+                    <span>{sample.won}</span>
                   </span>
                 </div>
               </div>
@@ -336,14 +355,14 @@ export function LandingPage({
                   {dict.landing.metricSla}
                 </span>
                 <div className="metric-val" style={{ color: "var(--ok)" }}>
-                  96,4%
+                  {formatPercent(96.4, locale, 1)}
                 </div>
               </div>
               <div className="metric-box">
                 <span style={{ fontSize: 12, color: "var(--ink-muted)" }}>
                   {dict.landing.metricFirstResp}
                 </span>
-                <div className="metric-val">4,2 min</div>
+                <div className="metric-val">{formatMinutes(4.2, locale)}</div>
               </div>
               <div className="metric-box">
                 <span style={{ fontSize: 12, color: "var(--ink-muted)" }}>
@@ -353,7 +372,7 @@ export function LandingPage({
                   className="metric-val"
                   style={{ display: "flex", alignItems: "center", gap: 6 }}
                 >
-                  <span>38,5%</span>
+                  <span>{formatPercent(38.5, locale, 1)}</span>
                   <TrendingUp size={18} style={{ color: "var(--primary)" }} />
                 </div>
               </div>
@@ -361,7 +380,7 @@ export function LandingPage({
                 <span style={{ fontSize: 12, color: "var(--ink-muted)" }}>
                   {dict.landing.metricDeals}
                 </span>
-                <div className="metric-val">R$ 64.200</div>
+                <div className="metric-val">{formatSampleBrl(64200, locale)}</div>
               </div>
             </div>
           </div>

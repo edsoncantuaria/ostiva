@@ -45,6 +45,16 @@ export interface Dictionary {
     metricConversion: string;
     metricDeals: string;
     footerNote: string;
+    sample: {
+      assigned: string;
+      won: string;
+      webchat: string;
+      departments: { commercial: string; sales: string; support: string };
+      strategies: { roundRobin: string; leastLoad: string };
+      previews: [string, string, string, string];
+      stages: { qualification: string; proposal: string; closing: string };
+      deals: { atlas: string; expansion: string };
+    };
   };
   auth: {
     loginTitle: string;
@@ -306,6 +316,21 @@ export const dictionaries: Record<Locale, Dictionary> = {
       metricConversion: "Conversão do funil",
       metricDeals: "Negócios fechados",
       footerNote: "Ostiva CRM Omnichannel — operação multiempresa com dados isolados.",
+      sample: {
+        assigned: "Atribuído",
+        won: "Ganho",
+        webchat: "Chat web",
+        departments: { commercial: "Comercial", sales: "Venda", support: "Suporte" },
+        strategies: { roundRobin: "Round-robin", leastLoad: "Menor carga" },
+        previews: [
+          "Cotação para 3 filas comerciais",
+          "Dúvida sobre 2 times de venda",
+          "Exportação mensal CSV e JSON",
+          "Ajuste de horário de SLA",
+        ],
+        stages: { qualification: "Qualificação", proposal: "Proposta", closing: "Fechamento" },
+        deals: { atlas: "Atlas — 3 filas", expansion: "Expansão 2 times" },
+      },
     },
     auth: {
       loginTitle: "Acessar operação",
@@ -566,6 +591,21 @@ export const dictionaries: Record<Locale, Dictionary> = {
       metricConversion: "Pipeline conversion",
       metricDeals: "Closed won deals",
       footerNote: "Ostiva Omnichannel CRM — isolated multi-tenant workspace.",
+      sample: {
+        assigned: "Assigned",
+        won: "Won",
+        webchat: "Web chat",
+        departments: { commercial: "Commercial", sales: "Sales", support: "Support" },
+        strategies: { roundRobin: "Round-robin", leastLoad: "Least load" },
+        previews: [
+          "Quote for 3 sales queues",
+          "Question about 2 sales teams",
+          "Monthly CSV and JSON export",
+          "SLA schedule adjustment",
+        ],
+        stages: { qualification: "Qualification", proposal: "Proposal", closing: "Closing" },
+        deals: { atlas: "Atlas — 3 queues", expansion: "Expansion — 2 teams" },
+      },
     },
     auth: {
       loginTitle: "Access workspace",
@@ -826,6 +866,21 @@ export const dictionaries: Record<Locale, Dictionary> = {
       metricConversion: "Conversión del embudo",
       metricDeals: "Negocios ganados",
       footerNote: "Ostiva CRM Omnicanal — operación multiempresa con datos aislados.",
+      sample: {
+        assigned: "Asignado",
+        won: "Ganado",
+        webchat: "Chat web",
+        departments: { commercial: "Comercial", sales: "Ventas", support: "Soporte" },
+        strategies: { roundRobin: "Round-robin", leastLoad: "Menor carga" },
+        previews: [
+          "Cotización para 3 colas comerciales",
+          "Duda sobre 2 equipos de ventas",
+          "Exportación mensual CSV y JSON",
+          "Ajuste del horario de SLA",
+        ],
+        stages: { qualification: "Calificación", proposal: "Propuesta", closing: "Cierre" },
+        deals: { atlas: "Atlas — 3 colas", expansion: "Expansión — 2 equipos" },
+      },
     },
     auth: {
       loginTitle: "Acceder a la operación",
@@ -1074,4 +1129,30 @@ export function formatDateOnly(iso: string, locale: Locale): string {
     month: "2-digit",
     year: "numeric",
   }).format(d);
+}
+
+export function formatPercent(value: number, locale: Locale, fractionDigits = 0): string {
+  return new Intl.NumberFormat(locale, {
+    style: "percent",
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
+  }).format(value / 100);
+}
+
+export function formatMinutes(value: number, locale: Locale): string {
+  return new Intl.NumberFormat(locale, {
+    style: "unit",
+    unit: "minute",
+    unitDisplay: "short",
+    maximumFractionDigits: 1,
+  }).format(value);
+}
+
+/** Valores de exemplo da landing: empresa fictícia brasileira, sempre em BRL, formatado pelo idioma. */
+export function formatSampleBrl(value: number, locale: Locale): string {
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency: "BRL",
+    maximumFractionDigits: 0,
+  }).format(value);
 }
