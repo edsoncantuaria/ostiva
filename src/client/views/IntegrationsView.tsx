@@ -285,7 +285,6 @@ export function IntegrationsView({
   const renderCard = (env: IntegrationEnvironment, integ: IntegrationItem | null) => {
     const envLabel =
       env === "sandbox" ? dict.integrations.envSandbox : dict.integrations.envProduction;
-    const isPrimaryConnect = !sandboxInteg && !prodInteg && env === "sandbox";
 
     return (
       <div
@@ -333,7 +332,7 @@ export function IntegrationsView({
             {isAdmin && (
               <div>
                 <Button
-                  variant={isPrimaryConnect ? "primary" : "secondary"}
+                  variant="secondary"
                   size="sm"
                   disabled={!encryptionConfigured}
                   onClick={() => openCreateModal(env)}
@@ -637,32 +636,31 @@ export function IntegrationsView({
             </div>
 
             {logTab === "publications" ? (
-              <div className="table-wrap" data-testid="integrations-publications-log">
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th>{dict.integrations.colEvent}</th>
-                      <th>{dict.integrations.colDeal}</th>
-                      <th>{dict.integrations.colEnvironment}</th>
-                      <th>{dict.integrations.colStatus}</th>
-                      <th>{dict.integrations.colAttempts}</th>
-                      <th>{dict.integrations.colDetail}</th>
-                      <th>{dict.integrations.colTime}</th>
-                      {isAdmin && <th>{dict.common.actions}</th>}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {publications.length === 0 ? (
+              publications.length === 0 ? (
+                <div
+                  className="card"
+                  style={{ padding: 18, fontSize: 13, color: "var(--ink-muted)" }}
+                  data-testid="integrations-publications-log"
+                >
+                  {dict.integrations.emptyPublications}
+                </div>
+              ) : (
+                <div className="table-wrap" data-testid="integrations-publications-log">
+                  <table className="table">
+                    <thead>
                       <tr>
-                        <td
-                          colSpan={isAdmin ? 8 : 7}
-                          style={{ color: "var(--ink-muted)", padding: 18 }}
-                        >
-                          {dict.integrations.emptyPublications}
-                        </td>
+                        <th>{dict.integrations.colEvent}</th>
+                        <th>{dict.integrations.colDeal}</th>
+                        <th>{dict.integrations.colEnvironment}</th>
+                        <th>{dict.integrations.colStatus}</th>
+                        <th>{dict.integrations.colAttempts}</th>
+                        <th>{dict.integrations.colDetail}</th>
+                        <th>{dict.integrations.colTime}</th>
+                        {isAdmin && <th>{dict.common.actions}</th>}
                       </tr>
-                    ) : (
-                      publications.map((pub) => (
+                    </thead>
+                    <tbody>
+                      {publications.map((pub) => (
                         <tr key={pub.id}>
                           <td className="mono">{pub.eventType}</td>
                           <td>{pub.dealTitle || pub.dealId}</td>
@@ -702,10 +700,18 @@ export function IntegrationsView({
                             </td>
                           )}
                         </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )
+            ) : callbacks.length === 0 ? (
+              <div
+                className="card"
+                style={{ padding: 18, fontSize: 13, color: "var(--ink-muted)" }}
+                data-testid="integrations-callbacks-log"
+              >
+                {dict.integrations.emptyCallbacks}
               </div>
             ) : (
               <div className="table-wrap" data-testid="integrations-callbacks-log">
@@ -719,24 +725,16 @@ export function IntegrationsView({
                     </tr>
                   </thead>
                   <tbody>
-                    {callbacks.length === 0 ? (
-                      <tr>
-                        <td colSpan={4} style={{ color: "var(--ink-muted)", padding: 18 }}>
-                          {dict.integrations.emptyCallbacks}
+                    {callbacks.map((cb) => (
+                      <tr key={cb.id}>
+                        <td className="mono">{cb.eventType}</td>
+                        <td>{cb.dealTitle || cb.dealId || dict.integrations.orphanDeal}</td>
+                        <td style={{ fontSize: 12, color: "var(--ink-muted)" }}>
+                          {cb.summary || cb.webhookId}
                         </td>
+                        <td className="num">{formatDateTime(cb.receivedAt, locale)}</td>
                       </tr>
-                    ) : (
-                      callbacks.map((cb) => (
-                        <tr key={cb.id}>
-                          <td className="mono">{cb.eventType}</td>
-                          <td>{cb.dealTitle || cb.dealId || dict.integrations.orphanDeal}</td>
-                          <td style={{ fontSize: 12, color: "var(--ink-muted)" }}>
-                            {cb.summary || cb.webhookId}
-                          </td>
-                          <td className="num">{formatDateTime(cb.receivedAt, locale)}</td>
-                        </tr>
-                      ))
-                    )}
+                    ))}
                   </tbody>
                 </table>
               </div>

@@ -16,7 +16,8 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   webServer: {
-    command: `PORT=${PORT} DATABASE_PATH=./data/e2e.db UPLOADS_DIR=./data/e2e-uploads NODE_ENV=test node dist/server/index.js`,
+    // Chave AES-256-GCM exclusiva para execução local do E2E (não é credencial real).
+    command: `PORT=${PORT} DATABASE_PATH=./data/e2e.db UPLOADS_DIR=./data/e2e-uploads NODE_ENV=test INTEGRATIONS_ENCRYPTION_KEY=b3N0aXZhLWUyZS10ZXN0LWtleS0zMi1ieXRlcy0wMDE= node dist/server/index.js`,
     url: `http://127.0.0.1:${PORT}/api/health`,
     reuseExistingServer: false,
     timeout: 30000,

@@ -224,4 +224,75 @@ test.describe("Ostiva E2E", () => {
     await page.getByRole("button", { name: "Inbox" }).click();
     await assertNoHorizontalOverflow(page);
   });
+
+  test("ecosystem integrations: well-known, configure Nuncia sandbox, honest failed test, pause/resume, guided empty log, mobile 390", async ({
+    page,
+    request,
+  }) => {
+    // 1. Public discovery manifest without auth
+    const wkRes = await request.get("/.well-known/ecossistema.json");
+    expect(wkRes.status()).toBe(200);
+    const wkJson = (await wkRes.json()) as Record<string, unknown>;
+    expect(wkJson.name).toBe("ostiva");
+    expect(wkJson.contract_version).toBe(1);
+    expect(wkJson.emits).toContain("lead.ganho");
+
+    // 2. Register fresh admin
+    const suffix = Date.now().toString().slice(-6);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/register");
+    await page.getByTestId("auth-company").fill(`Empresa Eco ${suffix}`);
+    await page.getByTestId("auth-name").fill("Admin Eco");
+    await page.getByTestId("auth-email").fill(`eco.${suffix}@e2e.example`);
+    await page.getByTestId("auth-password").fill("Password123!");
+    await page.getByTestId("auth-submit").click();
+    await expect(page.getByTestId("nav-integrations")).toBeVisible();
+
+    // 3. Navigate to Integrations & verify zero native controls
+    await page.getByTestId("nav-integrations").click();
+    await expect(page.getByRole("heading", { name: "Integrações do ecossistema" })).toBeVisible();
+    await assertNoNativeControls(page);
+
+    // 4. Configure Nuncia sandbox via custom modal
+    const fakeKey = "nun_e2e_local_key_4321";
+    await page.getByTestId("integration-connect-sandbox").click();
+    await assertNoNativeControls(page);
+    await page.getByTestId("integration-baseurl-input").fill("http://127.0.0.1:49999");
+    await page.getByTestId("integration-apikey-input").fill(fakeKey);
+    await page.getByTestId("integration-save-btn").click();
+
+    // One-time callback secret modal
+    await expect(page.getByTestId("integration-generated-secret")).toContainText("whsec_");
+    await page.getByTestId("integration-secret-close-btn").click();
+
+    // Mask shows only last4, never raw key
+    await expect(page.getByTestId("integration-key-mask-sandbox")).toContainText("••••4321");
+    await expect(page.locator("main")).not.toContainText(fakeKey);
+
+    // 5. Honest failed connection test (port 49999 is closed)
+    await page.getByTestId("integration-test-btn-sandbox").click();
+    await expect(page.getByTestId("integration-test-result-sandbox")).toContainText(
+      "Falha no teste",
+      { timeout: 15000 },
+    );
+
+    // 6. Pause and resume via inline confirmation control
+    await page.getByRole("button", { name: "Pausar" }).click();
+    await page.getByRole("button", { name: "Confirmar pausa" }).click();
+    await expect(page.getByTestId("integration-status-sandbox")).toContainText("Pausada");
+
+    await page.getByRole("button", { name: "Retomar" }).click();
+    await page.getByRole("button", { name: "Confirmar retomada" }).click();
+    await expect(page.getByTestId("integration-status-sandbox")).toContainText("Ativa");
+
+    // 7. Guided empty log
+    await expect(page.getByTestId("integrations-publications-log")).toContainText(
+      "Nenhuma publicação registrada",
+    );
+
+    // 8. Mobile 390 without horizontal overflow or native controls
+    await page.setViewportSize({ width: 390, height: 844 });
+    await assertNoHorizontalOverflow(page);
+    await assertNoNativeControls(page);
+  });
 });
