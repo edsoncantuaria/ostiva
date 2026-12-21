@@ -78,10 +78,36 @@ test.describe("Ostiva E2E", () => {
     // Switch to EN
     await page.getByTestId("lang-en").click();
     await expect(page.locator("h1")).toContainText("Every channel enters one queue");
+    const mainEn = page.locator("main");
+    await expect(mainEn).toContainText("Inbound channels");
+    await expect(mainEn).toContainText("Quote for 3 sales queues");
+    await expect(mainEn).toContainText("Qualification");
+    await expect(mainEn).toContainText("Least load");
+    await expect(mainEn).toContainText("Web chat");
+    for (const ptLabel of [
+      "Canais de entrada",
+      "Atribuído",
+      "Cotação para",
+      "Qualificação",
+      "Menor carga",
+      "Dados de exemplo",
+      "Comercial",
+      "Suporte",
+      "Ganho",
+    ]) {
+      await expect(mainEn).not.toContainText(ptLabel);
+    }
 
     // Switch to ES
     await page.getByTestId("lang-es").click();
     await expect(page.locator("h1")).toContainText("Todos los canales entran en una cola");
+    const mainEs = page.locator("main");
+    await expect(mainEs).toContainText("Cotización para 3 colas comerciales");
+    await expect(mainEs).toContainText("Calificación");
+    await expect(mainEs).toContainText("Soporte");
+    for (const ptLabel of ["Cotação para", "Qualificação", "Atribuído", "Fechamento", "Ganho"]) {
+      await expect(mainEs).not.toContainText(ptLabel);
+    }
 
     // Back to pt-BR
     await page.getByTestId("lang-pt-BR").click();
