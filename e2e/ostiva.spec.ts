@@ -32,6 +32,30 @@ async function assertNoHorizontalOverflow(page: Page) {
   expect(overflow).toBeLessThanOrEqual(2);
 }
 
+/** Largura de cada pontuação do texto, em fração do corpo da fonte (pega tabular-nums/mono em ponto e vírgula). */
+async function maxPunctuationRatio(page: Page, selector: string) {
+  return page.evaluate((sel) => {
+    const roots = Array.from(document.querySelectorAll(sel));
+    if (roots.length === 0) return Number.POSITIVE_INFINITY;
+    let widest = 0;
+    for (const root of roots) {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const text = node.textContent ?? "";
+        const size = parseFloat(getComputedStyle(node.parentElement as Element).fontSize);
+        for (let i = 0; i < text.length; i += 1) {
+          if (!/[.,]/.test(text[i])) continue;
+          const range = document.createRange();
+          range.setStart(node, i);
+          range.setEnd(node, i + 1);
+          widest = Math.max(widest, range.getBoundingClientRect().width / size);
+        }
+      }
+    }
+    return widest;
+  }, selector);
+}
+
 test.describe("Ostiva E2E", () => {
   test("landing 1440/390, i18n pt-BR/EN/ES, and prefers-reduced-motion", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -39,6 +63,17 @@ test.describe("Ostiva E2E", () => {
     await expect(page.locator("h1")).toContainText("Todos os canais entram em uma fila");
     await assertNoHorizontalOverflow(page);
     await assertNoNativeControls(page);
+
+    // Ortografia e tipografia: acento visível, pontuação colada, números sem espaçamento interno.
+    const headline = (await page.locator("h1").innerText()).replace(/\s+/g, " ");
+    expect(headline).not.toMatch(/\s[.,;:!?]/);
+    await expect(page.locator(".landing-eyebrow")).toContainText("OPERAÇÃO");
+    await expect(page.locator("main")).toContainText("Dados de exemplo");
+    await expect(page.locator("main")).toContainText("Cotação para 3 filas comerciais");
+    await expect(page.locator("main")).toContainText("Núcleo Ostiva");
+    expect(await maxPunctuationRatio(page, "h1")).toBeLessThan(0.4);
+    expect(await maxPunctuationRatio(page, ".sample-metrics")).toBeLessThan(0.4);
+    expect(await maxPunctuationRatio(page, ".sample-pipeline")).toBeLessThan(0.4);
 
     // Switch to EN
     await page.getByTestId("lang-en").click();
@@ -119,12 +154,12 @@ test.describe("Ostiva E2E", () => {
     await expect(page.getByText("Cliente Web E2E").first()).toBeVisible({ timeout: 10000 });
     await page.locator('[data-testid^="conv-item-"]').first().click();
 
-    await page.getByTestId("inbox-composer").fill("Ola Cliente, proposta em andamento.");
+    await page.getByTestId("inbox-composer").fill("Olá Cliente, proposta em andamento.");
     await page.getByTestId("inbox-send-btn").click();
-    await expect(page.getByText("Ola Cliente, proposta em andamento.").first()).toBeVisible();
+    await expect(page.getByText("Olá Cliente, proposta em andamento.").first()).toBeVisible();
 
     // Visitor webchat receives agent reply via polling
-    await expect(webchatPage.getByText("Ola Cliente, proposta em andamento.")).toBeVisible({
+    await expect(webchatPage.getByText("Olá Cliente, proposta em andamento.")).toBeVisible({
       timeout: 10000,
     });
     await webchatPage.close();
@@ -140,9 +175,9 @@ test.describe("Ostiva E2E", () => {
     // Pipeline: create deal
     await page.getByTestId("nav-pipeline").click();
     await page.getByTestId("pipeline-new-deal-btn").click();
-    await page.getByTestId("deal-title-input").fill("Negocio E2E 2 equipes");
+    await page.getByTestId("deal-title-input").fill("Negócio E2E 2 equipes");
     await page.getByTestId("deal-save-btn").click();
-    await expect(page.getByText("Negocio E2E 2 equipes")).toBeVisible();
+    await expect(page.getByText("Negócio E2E 2 equipes")).toBeVisible();
 
     // Tasks: create task
     await page.getByTestId("nav-tasks").click();
@@ -152,8 +187,10 @@ test.describe("Ostiva E2E", () => {
     await expect(page.getByText("Ligar para confirmar proposta")).toBeVisible();
 
     // Reports: verify metrics render
+    await expect(page.getByTestId("nav-reports")).toContainText("Relatórios");
     await page.getByTestId("nav-reports").click();
-    await expect(page.getByText("Relatorios de operacao")).toBeVisible();
+    await expect(page.getByText("Relatórios de operação")).toBeVisible();
+    expect(await maxPunctuationRatio(page, ".metric-val")).toBeLessThan(0.4);
     await assertNoNativeControls(page);
 
     // Mobile 390 check on authenticated app
