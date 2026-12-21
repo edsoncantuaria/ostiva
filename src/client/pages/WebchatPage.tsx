@@ -214,7 +214,7 @@ export function WebchatPage({
                 >
                   <div>{m.body}</div>
                   <div
-                    className="mono"
+                    className="num"
                     style={{
                       fontSize: 11,
                       marginTop: 4,

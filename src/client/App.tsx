@@ -250,7 +250,7 @@ export function App() {
   return (
     <div className="app-shell">
       {/* Collapsible dark slate rail — NO numeric counters */}
-      <aside className={`rail${railCollapsed ? " rail--collapsed" : ""}`} aria-label="Navegacao">
+      <aside className={`rail${railCollapsed ? " rail--collapsed" : ""}`} aria-label="Navegação">
         <div className="rail-brand">
           <BrandMark />
           {!railCollapsed && <span>Ostiva</span>}
@@ -306,7 +306,7 @@ export function App() {
             <Button
               variant="ghost"
               size="sm"
-              aria-label="Notificacoes"
+              aria-label="Notificações"
               onClick={() => setNotifOpen(true)}
             >
               <Bell size={16} />
@@ -392,7 +392,7 @@ export function App() {
       </div>
 
       {/* Mobile 390 bottom nav + More */}
-      <nav className="mobile-nav" aria-label="Navegacao movel">
+      <nav className="mobile-nav" aria-label="Navegação móvel">
         {(["inbox", "pipeline", "contacts", "tasks"] as NavKey[]).map((key) => {
           const item = navItems.find((n) => n.key === key)!;
           return (
@@ -445,7 +445,7 @@ export function App() {
       </Modal>
 
       {/* Notifications modal */}
-      <Modal open={notifOpen} title="Notificacoes" onClose={() => setNotifOpen(false)}>
+      <Modal open={notifOpen} title="Notificações" onClose={() => setNotifOpen(false)}>
         {notifications.length === 0 ? (
           <div style={{ color: "var(--ink-muted)" }}>{dict.common.empty}</div>
         ) : (
@@ -461,7 +461,7 @@ export function App() {
                 }}
               >
                 <div style={{ fontSize: 13 }}>{n.message}</div>
-                <div className="mono" style={{ color: "var(--ink-muted)", marginTop: 4 }}>
+                <div className="num" style={{ color: "var(--ink-muted)", marginTop: 4 }}>
                   {formatDateTime(n.createdAt, locale)}
                 </div>
               </div>

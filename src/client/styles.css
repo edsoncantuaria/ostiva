@@ -60,11 +60,20 @@ h4 {
   margin: 0;
   letter-spacing: -0.015em;
   color: var(--ink);
+  font-variant-numeric: normal;
 }
 
 .mono {
   font-family: var(--font-mono);
   font-size: 12px;
+}
+
+/* Números, moeda e datas: fonte de interface tabular, sem tracking. */
+.num {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: normal;
 }
 
 a {
@@ -924,7 +933,9 @@ textarea {
 }
 
 .metric-val {
-  font-family: var(--font-display);
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: normal;
   font-size: 24px;
   font-weight: 600;
   margin-top: 4px;

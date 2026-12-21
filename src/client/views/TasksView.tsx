@@ -141,7 +141,7 @@ export function TasksView({
                     )}
                   </td>
                   <td>{t.assignedUserName || "—"}</td>
-                  <td className="mono">{formatDateOnly(t.dueAt, locale)}</td>
+                  <td className="num">{formatDateOnly(t.dueAt, locale)}</td>
                   <td>
                     {t.status === "done" ? (
                       <span className="badge badge-ok">

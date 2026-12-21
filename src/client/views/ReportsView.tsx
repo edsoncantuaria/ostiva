@@ -143,9 +143,9 @@ export function ReportsView({
                   <td>
                     <ChannelBadge type={row.channelType} />
                   </td>
-                  <td className="mono">{row.conversations}</td>
-                  <td className="mono">{row.slaMet}</td>
-                  <td className="mono">{row.slaBreached}</td>
+                  <td className="num">{row.conversations}</td>
+                  <td className="num">{row.slaMet}</td>
+                  <td className="num">{row.slaBreached}</td>
                 </tr>
               ))}
             </tbody>
@@ -175,9 +175,9 @@ export function ReportsView({
               {summary.byDepartment.map((row) => (
                 <tr key={row.departmentId}>
                   <td>{row.departmentName}</td>
-                  <td className="mono">{row.conversations}</td>
-                  <td className="mono">{row.slaMet}</td>
-                  <td className="mono">
+                  <td className="num">{row.conversations}</td>
+                  <td className="num">{row.slaMet}</td>
+                  <td className="num">
                     {row.avgFirstResponseMinutes} {dict.reports.minutes}
                   </td>
                 </tr>

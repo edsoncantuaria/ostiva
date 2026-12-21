@@ -165,7 +165,7 @@ export function PipelineView({
                 style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}
               >
                 <strong style={{ fontSize: 13 }}>{st.name}</strong>
-                <span className="mono" style={{ color: "var(--ink-muted)" }}>
+                <span className="num" style={{ color: "var(--ink-muted)" }}>
                   {stageDeals.length}
                 </span>
               </div>
@@ -218,7 +218,7 @@ export function PipelineView({
                         alignItems: "center",
                       }}
                     >
-                      <span className="mono" style={{ fontWeight: 600 }}>
+                      <span className="num" style={{ fontWeight: 600 }}>
                         {formatCurrency(deal.valueCents, locale)} · {deal.probability}%
                       </span>
                       {deal.status === "won" && (
