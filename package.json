@@ -1,0 +1,48 @@
+{
+  "name": "ostiva",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Ostiva — CRM Omnichannel com roteamento por departamentos, inbox unificado, pipeline ligado à conversa, tarefas, webhooks Meta e relatórios de SLA.",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c blue,magenta \"npm run dev:api\" \"npm run dev:web\"",
+    "dev:api": "tsx watch src/server/index.ts",
+    "dev:web": "vite",
+    "build": "vite build && tsc -p tsconfig.server.json",
+    "start": "node dist/server/index.js",
+    "check": "tsc --noEmit && tsc -p tsconfig.server.json --noEmit",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"scripts/**/*.ts\" \"test/**/*.ts\" \"e2e/**/*.ts\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"scripts/**/*.ts\" \"test/**/*.ts\" \"e2e/**/*.ts\"",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "screenshots": "tsx scripts/screenshots.ts",
+    "seed:demo": "tsx scripts/seed-demo.ts"
+  },
+  "dependencies": {
+    "@fontsource/schibsted-grotesk": "5.2.5",
+    "@fontsource/source-code-pro": "5.2.5",
+    "@fontsource/source-sans-3": "5.2.5",
+    "@hono/node-server": "1.14.1",
+    "flag-icons": "7.3.2",
+    "hono": "4.7.7",
+    "lucide-react": "0.503.0",
+    "react": "19.1.0",
+    "react-dom": "19.1.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.52.0",
+    "@types/node": "22.15.3",
+    "@types/react": "19.1.2",
+    "@types/react-dom": "19.1.2",
+    "@vitejs/plugin-react": "4.4.1",
+    "concurrently": "9.1.2",
+    "prettier": "3.5.3",
+    "tsx": "4.19.3",
+    "typescript": "5.8.3",
+    "vite": "6.3.2",
+    "vitest": "3.1.2"
+  }
+}
