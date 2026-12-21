@@ -16,6 +16,7 @@ export interface Dictionary {
     reports: string;
     team: string;
     channels: string;
+    integrations: string;
     settings: string;
     more: string;
     collapseRail: string;
@@ -166,6 +167,16 @@ export interface Dictionary {
     markLost: string;
     lossReason: string;
     emptyDeals: string;
+    integrationThread: string;
+    integrationPublished: string;
+    integrationFailed: string;
+    integrationPaused: string;
+    integrationQueued: string;
+    integrationNone: string;
+    integrationToastPublished: string;
+    integrationToastFailed: string;
+    integrationToastPaused: string;
+    integrationEmptyThread: string;
   };
   contacts: {
     title: string;
@@ -261,6 +272,71 @@ export interface Dictionary {
     aiEnabledLabel: string;
     aiKeywordsLabel: string;
   };
+  integrations: {
+    title: string;
+    subtitle: string;
+    connectCta: string;
+    editCta: string;
+    noPermission: string;
+    supervisorReadOnly: string;
+    encryptionWarning: string;
+    publicBaseUrlNote: string;
+    envSandbox: string;
+    envProduction: string;
+    statusNotConfigured: string;
+    statusActive: string;
+    statusPaused: string;
+    baseUrlLabel: string;
+    baseUrlPlaceholderSandbox: string;
+    baseUrlPlaceholderProd: string;
+    environmentLabel: string;
+    apiKeyLabel: string;
+    apiKeyWriteOnlyHint: string;
+    apiKeyConfiguredMask: string;
+    scopeLabel: string;
+    callbackUrlLabel: string;
+    callbackSecretLabel: string;
+    callbackSecretHint: string;
+    callbackSecretModalTitle: string;
+    callbackSecretModalWarning: string;
+    testConnection: string;
+    testDisclaimer: string;
+    lastTestOk: string;
+    lastTestFailed: string;
+    lastTestNever: string;
+    pause: string;
+    pauseConfirm: string;
+    resume: string;
+    resumeConfirm: string;
+    logTitle: string;
+    publicationsTab: string;
+    callbacksTab: string;
+    emptyIntegrationsTitle: string;
+    emptyIntegrationsBody: string;
+    emptyPublications: string;
+    emptyCallbacks: string;
+    colEvent: string;
+    colDeal: string;
+    colEnvironment: string;
+    colStatus: string;
+    colAttempts: string;
+    colDetail: string;
+    colTime: string;
+    statusPublished: string;
+    statusFailed: string;
+    statusPausedPub: string;
+    statusQueued: string;
+    resend: string;
+    orphanDeal: string;
+    toastSaved: string;
+    toastTestOk: string;
+    toastTestFailed: string;
+    toastPaused: string;
+    toastResumed: string;
+    toastResentOk: string;
+    toastResentFailed: string;
+    toastAlreadyPublished: string;
+  };
   webchat: {
     title: string;
     subtitle: string;
@@ -284,6 +360,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       reports: "Relatórios",
       team: "Equipe",
       channels: "Canais",
+      integrations: "Integrações",
       settings: "Ajustes",
       more: "Mais",
       collapseRail: "Recolher menu",
@@ -442,6 +519,18 @@ export const dictionaries: Record<Locale, Dictionary> = {
       markLost: "Fechar perdido",
       lossReason: "Motivo da perda",
       emptyDeals: "Nenhum negócio nesta etapa.",
+      integrationThread: "Fio de integração",
+      integrationPublished: "Publicado",
+      integrationFailed: "Falhou",
+      integrationPaused: "Pausado",
+      integrationQueued: "Na fila",
+      integrationNone: "Sem integração",
+      integrationToastPublished: "Negócio ganho. Evento lead.ganho publicado no Nuncia.",
+      integrationToastFailed:
+        "Negócio ganho, mas a publicação no Nuncia falhou. Abra Integrações ou o fio do negócio para reenviar.",
+      integrationToastPaused:
+        "Negócio ganho. Publicação registrada como pausada; será enviada ao retomar a integração.",
+      integrationEmptyThread: "Nenhuma publicação ou retorno registrado para este negócio.",
     },
     contacts: {
       title: "Contatos unificados",
@@ -538,6 +627,83 @@ export const dictionaries: Record<Locale, Dictionary> = {
       aiEnabledLabel: "Ativar resposta assistida por IA nas conversas",
       aiKeywordsLabel: "Palavras-chave de handoff humano (separadas por vírgula)",
     },
+    integrations: {
+      title: "Integrações do ecossistema",
+      subtitle:
+        "Publicação de negócios ganhos (lead.ganho) no Nuncia e recebimento de retornos assinados.",
+      connectCta: "Conectar Nuncia",
+      editCta: "Editar",
+      noPermission: "Integrações disponíveis apenas para supervisores e administradores.",
+      supervisorReadOnly:
+        "Modo leitura: apenas administradores podem alterar credenciais, pausar ou reenviar.",
+      encryptionWarning:
+        "INTEGRATIONS_ENCRYPTION_KEY não configurada no servidor: não é possível salvar credenciais até definir uma chave AES-256-GCM válida.",
+      publicBaseUrlNote:
+        "PUBLIC_BASE_URL não definida: o endereço de callback usa a origem da requisição. Produção exige URL pública HTTPS.",
+      envSandbox: "Sandbox",
+      envProduction: "Produção",
+      statusNotConfigured: "Não configurada",
+      statusActive: "Ativa",
+      statusPaused: "Pausada",
+      baseUrlLabel: "URL base do Nuncia",
+      baseUrlPlaceholderSandbox: "http://127.0.0.1:4100",
+      baseUrlPlaceholderProd: "https://nuncia.empresa.com.br",
+      environmentLabel: "Ambiente",
+      apiKeyLabel: "API key (escopo events:publish)",
+      apiKeyWriteOnlyHint:
+        "Campo somente escrita. Deixe vazio ao editar para manter a chave atual.",
+      apiKeyConfiguredMask: "Configurada",
+      scopeLabel: "Escopo",
+      callbackUrlLabel: "URL de retorno (callback)",
+      callbackSecretLabel: "Segredo de assinatura do callback (opcional)",
+      callbackSecretHint:
+        "Deixe vazio ao criar para gerar whsec_ automaticamente. Ao editar, deixe vazio para manter o atual.",
+      callbackSecretModalTitle: "Segredo de callback gerado",
+      callbackSecretModalWarning:
+        "Guarde este segredo agora. O valor não será exibido novamente em nenhuma tela, log ou exportação.",
+      testConnection: "Testar descoberta",
+      testDisclaimer:
+        "O teste consulta /.well-known/ecossistema.json para validar alcance; a validade da API key só é confirmada na publicação.",
+      lastTestOk: "Descoberta alcançada",
+      lastTestFailed: "Falha no teste",
+      lastTestNever: "Sem teste registrado",
+      pause: "Pausar",
+      pauseConfirm: "Confirmar pausa",
+      resume: "Retomar",
+      resumeConfirm: "Confirmar retomada",
+      logTitle: "Publicações e retornos",
+      publicationsTab: "Publicações",
+      callbacksTab: "Retornos (callbacks)",
+      emptyIntegrationsTitle: "Nenhuma integração Nuncia conectada",
+      emptyIntegrationsBody:
+        "Conecte um ambiente sandbox ou produção para publicar eventos lead.ganho quando negócios forem fechados.",
+      emptyPublications:
+        "Nenhuma publicação registrada. Feche um negócio como ganho no Pipeline para disparar lead.ganho.",
+      emptyCallbacks:
+        "Nenhum retorno assinado recebido. Configure o callback e o segredo whsec_ no destino.",
+      colEvent: "Evento",
+      colDeal: "Negócio",
+      colEnvironment: "Ambiente",
+      colStatus: "Estado",
+      colAttempts: "Tentativas",
+      colDetail: "Detalhe",
+      colTime: "Horário",
+      statusPublished: "Publicado",
+      statusFailed: "Falhou",
+      statusPausedPub: "Pausado",
+      statusQueued: "Na fila",
+      resend: "Reenviar",
+      orphanDeal: "Sem vínculo",
+      toastSaved:
+        "Integração salva. Teste a descoberta ou feche um negócio ganho para validar o envio.",
+      toastTestOk: "Descoberta do Nuncia alcançada com sucesso.",
+      toastTestFailed: "Falha na descoberta do Nuncia. Verifique a URL base e a conectividade.",
+      toastPaused: "Integração pausada. Novos ganhos ficarão na fila até a retomada.",
+      toastResumed: "Integração retomada.",
+      toastResentOk: "Evento republicado com o mesmo idempotency_key.",
+      toastResentFailed: "Reenvio falhou. Verifique o motivo no log e tente novamente.",
+      toastAlreadyPublished: "Evento já publicado anteriormente; nenhum envio duplicado foi feito.",
+    },
     webchat: {
       title: "Atendimento online",
       subtitle: "Envie uma mensagem para iniciar o atendimento com a equipe.",
@@ -559,6 +725,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       reports: "Reports",
       team: "Team",
       channels: "Channels",
+      integrations: "Integrations",
       settings: "Settings",
       more: "More",
       collapseRail: "Collapse rail",
@@ -717,6 +884,18 @@ export const dictionaries: Record<Locale, Dictionary> = {
       markLost: "Mark lost",
       lossReason: "Loss reason",
       emptyDeals: "No deals in this stage.",
+      integrationThread: "Integration feed",
+      integrationPublished: "Published",
+      integrationFailed: "Failed",
+      integrationPaused: "Paused",
+      integrationQueued: "Queued",
+      integrationNone: "No integration",
+      integrationToastPublished: "Deal won. lead.ganho event published to Nuncia.",
+      integrationToastFailed:
+        "Deal won, but publishing to Nuncia failed. Open Integrations or the deal feed to resend.",
+      integrationToastPaused:
+        "Deal won. Publication recorded as paused; it will be sent once the integration resumes.",
+      integrationEmptyThread: "No publications or callbacks recorded for this deal.",
     },
     contacts: {
       title: "Unified contacts",
@@ -813,6 +992,81 @@ export const dictionaries: Record<Locale, Dictionary> = {
       aiEnabledLabel: "Enable AI-assisted replies on conversations",
       aiKeywordsLabel: "Human handoff keywords (comma separated)",
     },
+    integrations: {
+      title: "Ecosystem integrations",
+      subtitle:
+        "Publish closed-won deals (lead.ganho) to Nuncia and receive signed status callbacks.",
+      connectCta: "Connect Nuncia",
+      editCta: "Edit",
+      noPermission: "Integrations are available to supervisor and administrator roles.",
+      supervisorReadOnly:
+        "Read-only mode: only administrators can update credentials, pause or resend.",
+      encryptionWarning:
+        "INTEGRATIONS_ENCRYPTION_KEY is not configured on the server: credentials cannot be saved until a valid AES-256-GCM key is set.",
+      publicBaseUrlNote:
+        "PUBLIC_BASE_URL is not set: callback URL uses the request origin. Production requires a public HTTPS URL.",
+      envSandbox: "Sandbox",
+      envProduction: "Production",
+      statusNotConfigured: "Not configured",
+      statusActive: "Active",
+      statusPaused: "Paused",
+      baseUrlLabel: "Nuncia base URL",
+      baseUrlPlaceholderSandbox: "http://127.0.0.1:4100",
+      baseUrlPlaceholderProd: "https://nuncia.company.example",
+      environmentLabel: "Environment",
+      apiKeyLabel: "API key (events:publish scope)",
+      apiKeyWriteOnlyHint: "Write-only field. Leave blank when editing to keep the current key.",
+      apiKeyConfiguredMask: "Configured",
+      scopeLabel: "Scope",
+      callbackUrlLabel: "Status callback URL",
+      callbackSecretLabel: "Callback signing secret (optional)",
+      callbackSecretHint:
+        "Leave blank on create to auto-generate whsec_. Leave blank on edit to keep the current secret.",
+      callbackSecretModalTitle: "Callback secret generated",
+      callbackSecretModalWarning:
+        "Store this secret now. It will not be shown again in any screen, log or export.",
+      testConnection: "Test discovery",
+      testDisclaimer:
+        "The test queries /.well-known/ecossistema.json to verify reachability; API key validity is only confirmed on publication.",
+      lastTestOk: "Discovery reached",
+      lastTestFailed: "Test failed",
+      lastTestNever: "Not tested yet",
+      pause: "Pause",
+      pauseConfirm: "Confirm pause",
+      resume: "Resume",
+      resumeConfirm: "Confirm resume",
+      logTitle: "Publications and callbacks",
+      publicationsTab: "Publications",
+      callbacksTab: "Callbacks",
+      emptyIntegrationsTitle: "No Nuncia integration connected",
+      emptyIntegrationsBody:
+        "Connect a sandbox or production environment to publish lead.ganho events when deals close as won.",
+      emptyPublications:
+        "No publications yet. Mark a deal as won in the Pipeline to emit lead.ganho.",
+      emptyCallbacks:
+        "No signed callbacks received yet. Configure the callback URL and whsec_ secret on the target.",
+      colEvent: "Event",
+      colDeal: "Deal",
+      colEnvironment: "Environment",
+      colStatus: "Status",
+      colAttempts: "Attempts",
+      colDetail: "Detail",
+      colTime: "Time",
+      statusPublished: "Published",
+      statusFailed: "Failed",
+      statusPausedPub: "Paused",
+      statusQueued: "Queued",
+      resend: "Resend",
+      orphanDeal: "Unlinked",
+      toastSaved: "Integration saved. Test discovery or close a won deal to validate delivery.",
+      toastTestOk: "Nuncia discovery endpoint reached successfully.",
+      toastTestFailed: "Nuncia discovery failed. Verify the base URL and connectivity.",
+      toastPaused: "Integration paused. New won deals will stay paused until resumed.",
+      toastResumed: "Integration resumed.",
+      toastResentOk: "Event republished with the same idempotency_key.",
+      toastResentFailed: "Resend failed. Review the error in the log and try again.",
+      toastAlreadyPublished: "Event was already published; no duplicate request was sent.",
+    },
     webchat: {
       title: "Live support",
       subtitle: "Send a message to start a conversation with the team.",
@@ -834,6 +1088,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       reports: "Informes",
       team: "Equipo",
       channels: "Canales",
+      integrations: "Integraciones",
       settings: "Ajustes",
       more: "Más",
       collapseRail: "Contraer barra",
@@ -992,6 +1247,18 @@ export const dictionaries: Record<Locale, Dictionary> = {
       markLost: "Marcar perdido",
       lossReason: "Motivo de pérdida",
       emptyDeals: "Sin negocios en esta etapa.",
+      integrationThread: "Hilo de integración",
+      integrationPublished: "Publicado",
+      integrationFailed: "Falló",
+      integrationPaused: "Pausado",
+      integrationQueued: "En cola",
+      integrationNone: "Sin integración",
+      integrationToastPublished: "Negocio ganado. Evento lead.ganho publicado en Nuncia.",
+      integrationToastFailed:
+        "Negocio ganado, pero la publicación en Nuncia falló. Abra Integraciones o el hilo del negocio para reenviar.",
+      integrationToastPaused:
+        "Negocio ganado. Publicación registrada como pausada; se enviará al reanudar la integración.",
+      integrationEmptyThread: "Sin publicaciones ni retornos registrados para este negocio.",
     },
     contacts: {
       title: "Contactos unificados",
@@ -1087,6 +1354,85 @@ export const dictionaries: Record<Locale, Dictionary> = {
       aiStatusMissing: "IA desactivada: defina AI_API_URL, AI_API_KEY y AI_MODEL para habilitar.",
       aiEnabledLabel: "Activar respuesta asistida por IA en conversaciones",
       aiKeywordsLabel: "Palabras clave de traspaso humano (separadas por coma)",
+    },
+    integrations: {
+      title: "Integraciones del ecosistema",
+      subtitle:
+        "Publicación de negocios ganados (lead.ganho) en Nuncia y recepción de retornos firmados.",
+      connectCta: "Conectar Nuncia",
+      editCta: "Editar",
+      noPermission: "Integraciones disponibles solo para supervisores y administradores.",
+      supervisorReadOnly:
+        "Modo lectura: solo administradores pueden cambiar credenciales, pausar o reenviar.",
+      encryptionWarning:
+        "INTEGRATIONS_ENCRYPTION_KEY no configurada en el servidor: no es posible guardar credenciales hasta definir una clave AES-256-GCM válida.",
+      publicBaseUrlNote:
+        "PUBLIC_BASE_URL no definida: la dirección de callback usa el origen de la solicitud. Producción exige URL pública HTTPS.",
+      envSandbox: "Sandbox",
+      envProduction: "Producción",
+      statusNotConfigured: "No configurada",
+      statusActive: "Activa",
+      statusPaused: "Pausada",
+      baseUrlLabel: "URL base de Nuncia",
+      baseUrlPlaceholderSandbox: "http://127.0.0.1:4100",
+      baseUrlPlaceholderProd: "https://nuncia.empresa.example",
+      environmentLabel: "Entorno",
+      apiKeyLabel: "API key (alcance events:publish)",
+      apiKeyWriteOnlyHint:
+        "Campo de solo escritura. Deje vacío al editar para mantener la clave actual.",
+      apiKeyConfiguredMask: "Configurada",
+      scopeLabel: "Alcance",
+      callbackUrlLabel: "URL de retorno (callback)",
+      callbackSecretLabel: "Secreto de firma del callback (opcional)",
+      callbackSecretHint:
+        "Deje vacío al crear para generar whsec_ automáticamente. Al editar, deje vacío para mantener el actual.",
+      callbackSecretModalTitle: "Secreto de callback generado",
+      callbackSecretModalWarning:
+        "Guarde este secreto ahora. No volverá a mostrarse en ninguna pantalla, registro o exportación.",
+      testConnection: "Probar descubrimiento",
+      testDisclaimer:
+        "La prueba consulta /.well-known/ecossistema.json para validar alcance; la validez de la API key solo se confirma al publicar.",
+      lastTestOk: "Descubrimiento alcanzado",
+      lastTestFailed: "Fallo en la prueba",
+      lastTestNever: "Sin prueba registrada",
+      pause: "Pausar",
+      pauseConfirm: "Confirmar pausa",
+      resume: "Reanudar",
+      resumeConfirm: "Confirmar reanudación",
+      logTitle: "Publicaciones y retornos",
+      publicationsTab: "Publicaciones",
+      callbacksTab: "Retornos (callbacks)",
+      emptyIntegrationsTitle: "Sin integración Nuncia conectada",
+      emptyIntegrationsBody:
+        "Conecte un entorno sandbox o producción para publicar eventos lead.ganho al cerrar negocios ganados.",
+      emptyPublications:
+        "Sin publicaciones registradas. Marque un negocio como ganado en el Embudo para emitir lead.ganho.",
+      emptyCallbacks:
+        "Sin retornos firmados recibidos. Configure la URL de callback y el secreto whsec_ en el destino.",
+      colEvent: "Evento",
+      colDeal: "Negocio",
+      colEnvironment: "Entorno",
+      colStatus: "Estado",
+      colAttempts: "Intentos",
+      colDetail: "Detalle",
+      colTime: "Horario",
+      statusPublished: "Publicado",
+      statusFailed: "Falló",
+      statusPausedPub: "Pausado",
+      statusQueued: "En cola",
+      resend: "Reenviar",
+      orphanDeal: "Sin vínculo",
+      toastSaved:
+        "Integración guardada. Pruebe el descubrimiento o cierre un negocio ganado para validar el envío.",
+      toastTestOk: "Descubrimiento de Nuncia alcanzado con éxito.",
+      toastTestFailed:
+        "Fallo en el descubrimiento de Nuncia. Verifique la URL base y la conectividad.",
+      toastPaused:
+        "Integración pausada. Los nuevos negocios ganados quedarán en pausa hasta reanudar.",
+      toastResumed: "Integración reanudada.",
+      toastResentOk: "Evento republicado con el mismo idempotency_key.",
+      toastResentFailed: "El reenvío falló. Revise el motivo en el registro e intente nuevamente.",
+      toastAlreadyPublished: "El evento ya había sido publicado; no se realizó un envío duplicado.",
     },
     webchat: {
       title: "Atención en línea",

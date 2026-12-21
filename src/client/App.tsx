@@ -10,6 +10,7 @@ import {
   Inbox,
   LogOut,
   MoreHorizontal,
+  PlugZap,
   Radio,
   Search,
   Settings,
@@ -36,6 +37,7 @@ import { ContactsView } from "./views/ContactsView";
 import { TasksView } from "./views/TasksView";
 import { ReportsView } from "./views/ReportsView";
 import { ChannelsView, SettingsView, TeamView } from "./views/TeamChannelsSettingsViews";
+import { IntegrationsView } from "./views/IntegrationsView";
 
 type NavKey =
   | "inbox"
@@ -45,6 +47,7 @@ type NavKey =
   | "reports"
   | "team"
   | "channels"
+  | "integrations"
   | "settings";
 
 export function App() {
@@ -229,6 +232,7 @@ export function App() {
     );
   }
 
+  const canViewIntegrations = user.role === "admin" || user.role === "supervisor";
   const navItems: Array<{ key: NavKey; label: string; icon: React.ReactNode }> = [
     { key: "inbox", label: dict.nav.inbox, icon: <Inbox size={18} /> },
     { key: "pipeline", label: dict.nav.pipeline, icon: <Briefcase size={18} /> },
@@ -237,6 +241,15 @@ export function App() {
     { key: "reports", label: dict.nav.reports, icon: <BarChart3 size={18} /> },
     { key: "team", label: dict.nav.team, icon: <Users size={18} /> },
     { key: "channels", label: dict.nav.channels, icon: <Radio size={18} /> },
+    ...(canViewIntegrations
+      ? [
+          {
+            key: "integrations" as NavKey,
+            label: dict.nav.integrations,
+            icon: <PlugZap size={18} />,
+          },
+        ]
+      : []),
     { key: "settings", label: dict.nav.settings, icon: <Settings size={18} /> },
   ];
 
@@ -339,6 +352,7 @@ export function App() {
             <PipelineView
               locale={locale}
               dict={dict}
+              currentUser={user}
               stages={stages}
               onStagesChanged={() => void loadWorkspaceData()}
               onOpenConversation={(cid) => {
@@ -378,6 +392,9 @@ export function App() {
               onRefreshOnboarding={() => void loadWorkspaceData()}
             />
           )}
+          {activeNav === "integrations" && (
+            <IntegrationsView locale={locale} dict={dict} currentUser={user} onToast={pushToast} />
+          )}
           {activeNav === "settings" && (
             <SettingsView
               dict={dict}
@@ -409,7 +426,7 @@ export function App() {
         })}
         <button
           type="button"
-          className={`mobile-nav-btn${["reports", "team", "channels", "settings"].includes(activeNav) ? " mobile-nav-btn--active" : ""}`}
+          className={`mobile-nav-btn${["reports", "team", "channels", "integrations", "settings"].includes(activeNav) ? " mobile-nav-btn--active" : ""}`}
           onClick={() => setMoreOpen(true)}
         >
           <MoreHorizontal size={18} />
@@ -420,7 +437,15 @@ export function App() {
       {/* Mobile More modal */}
       <Modal open={moreOpen} title={dict.nav.more} onClose={() => setMoreOpen(false)}>
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-          {(["reports", "team", "channels", "settings"] as NavKey[]).map((key) => {
+          {(
+            [
+              "reports",
+              "team",
+              "channels",
+              ...(canViewIntegrations ? (["integrations"] as NavKey[]) : []),
+              "settings",
+            ] as NavKey[]
+          ).map((key) => {
             const item = navItems.find((n) => n.key === key)!;
             return (
               <Button

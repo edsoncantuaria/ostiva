@@ -1,13 +1,32 @@
 import { useCallback, useEffect, useState } from "react";
-import { ArrowRight, CheckCircle2, MessageSquare, Plus, XCircle } from "lucide-react";
-import type { Contact, Deal, Locale, PipelineStage } from "@shared/types";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Clock,
+  MessageSquare,
+  PauseCircle,
+  PlugZap,
+  Plus,
+  RefreshCw,
+  XCircle,
+} from "lucide-react";
+import type {
+  Contact,
+  Deal,
+  IntegrationCallbackItem,
+  IntegrationPublicationItem,
+  Locale,
+  PipelineStage,
+  User,
+} from "@shared/types";
 import { apiFetch, ApiError } from "../api";
-import { formatCurrency, type Dictionary } from "../i18n";
+import { formatCurrency, formatDateTime, type Dictionary } from "../i18n";
 import { ActionMenu, Button, CustomSelect, Field, Modal } from "../components/ui";
 
 export function PipelineView({
   locale,
   dict,
+  currentUser,
   stages,
   onStagesChanged,
   onOpenConversation,
@@ -15,6 +34,7 @@ export function PipelineView({
 }: {
   locale: Locale;
   dict: Dictionary;
+  currentUser: User;
   stages: PipelineStage[];
   onStagesChanged: () => void;
   onOpenConversation: (conversationId: string) => void;
@@ -36,6 +56,13 @@ export function PipelineView({
 
   const [lossDeal, setLossDeal] = useState<Deal | null>(null);
   const [lossReason, setLossReason] = useState("");
+
+  const [threadDeal, setThreadDeal] = useState<Deal | null>(null);
+  const [threadPubs, setThreadPubs] = useState<IntegrationPublicationItem[]>([]);
+  const [threadCbs, setThreadCbs] = useState<IntegrationCallbackItem[]>([]);
+  const [threadLoading, setThreadLoading] = useState(false);
+  const [resendingPubId, setResendingPubId] = useState<string | null>(null);
+  const isAdmin = currentUser.role === "admin";
 
   const load = useCallback(async () => {
     const [dRes, cRes] = await Promise.all([
@@ -64,16 +91,76 @@ export function PipelineView({
 
   const markStatus = async (dealId: string, status: "won" | "lost", reason?: string) => {
     try {
-      await apiFetch(`/api/deals/${dealId}`, {
+      const res = await apiFetch<{
+        deal: Deal;
+        integrationPublication?: {
+          status: "published" | "failed" | "paused" | "none";
+          lastError?: string | null;
+        };
+      }>(`/api/deals/${dealId}`, {
         method: "PATCH",
         body: { status, probability: status === "won" ? 100 : 0, lossReason: reason || null },
       });
       setLossDeal(null);
       setLossReason("");
       await load();
-      onToast(status === "won" ? dict.common.won : dict.common.lost);
+      if (status === "won" && res.integrationPublication) {
+        if (res.integrationPublication.status === "published") {
+          onToast(dict.pipeline.integrationToastPublished);
+        } else if (res.integrationPublication.status === "failed") {
+          onToast(dict.pipeline.integrationToastFailed, true);
+        } else if (res.integrationPublication.status === "paused") {
+          onToast(dict.pipeline.integrationToastPaused);
+        } else {
+          onToast(dict.common.won);
+        }
+      } else {
+        onToast(status === "won" ? dict.common.won : dict.common.lost);
+      }
     } catch (err) {
       onToast(err instanceof ApiError ? err.message : dict.auth.errorGeneric, true);
+    }
+  };
+
+  const openIntegrationThread = async (deal: Deal) => {
+    setThreadDeal(deal);
+    setThreadLoading(true);
+    try {
+      const res = await apiFetch<{
+        publications: IntegrationPublicationItem[];
+        callbacks: IntegrationCallbackItem[];
+      }>(`/api/deals/${deal.id}/integration-events`);
+      setThreadPubs(res.publications);
+      setThreadCbs(res.callbacks);
+    } catch (err) {
+      onToast(err instanceof ApiError ? err.message : dict.auth.errorGeneric, true);
+    } finally {
+      setThreadLoading(false);
+    }
+  };
+
+  const handleResendDealPub = async (pubId: string) => {
+    setResendingPubId(pubId);
+    try {
+      const res = await apiFetch<{
+        publication: IntegrationPublicationItem;
+        alreadyPublished: boolean;
+      }>(`/api/integrations/publications/${pubId}/resend`, { method: "POST" });
+      if (threadDeal) {
+        await openIntegrationThread(threadDeal);
+      }
+      await load();
+      if (res.alreadyPublished) {
+        onToast(dict.integrations.toastAlreadyPublished);
+      } else if (res.publication.status === "published") {
+        onToast(dict.integrations.toastResentOk);
+      } else {
+        onToast(dict.integrations.toastResentFailed, true);
+      }
+    } catch (err) {
+      onToast(err instanceof ApiError ? err.message : dict.auth.errorGeneric, true);
+    } finally {
+      setResendingPubId(null);
     }
   };
 
@@ -234,6 +321,60 @@ export function PipelineView({
                         </span>
                       )}
                     </div>
+                    {deal.integrationSummary && deal.integrationSummary.status !== "none" && (
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          gap: 6,
+                          flexWrap: "wrap",
+                        }}
+                      >
+                        {deal.integrationSummary.status === "published" && (
+                          <span
+                            className="badge badge-ok"
+                            data-testid={`deal-int-badge-${deal.id}`}
+                          >
+                            <PlugZap size={11} />
+                            <span>{dict.pipeline.integrationPublished}</span>
+                          </span>
+                        )}
+                        {deal.integrationSummary.status === "failed" && (
+                          <span
+                            className="badge badge-danger"
+                            data-testid={`deal-int-badge-${deal.id}`}
+                          >
+                            <XCircle size={11} />
+                            <span>{dict.pipeline.integrationFailed}</span>
+                          </span>
+                        )}
+                        {deal.integrationSummary.status === "paused" && (
+                          <span
+                            className="badge badge-warn"
+                            data-testid={`deal-int-badge-${deal.id}`}
+                          >
+                            <PauseCircle size={11} />
+                            <span>{dict.pipeline.integrationPaused}</span>
+                          </span>
+                        )}
+                        {deal.integrationSummary.status === "queued" && (
+                          <span className="badge" data-testid={`deal-int-badge-${deal.id}`}>
+                            <Clock size={11} />
+                            <span>{dict.pipeline.integrationQueued}</span>
+                          </span>
+                        )}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          style={{ padding: "0 6px", height: 24, fontSize: 12 }}
+                          onClick={() => void openIntegrationThread(deal)}
+                          data-testid={`deal-int-thread-btn-${deal.id}`}
+                        >
+                          <span>{dict.pipeline.integrationThread}</span>
+                        </Button>
+                      </div>
+                    )}
                     {deal.conversationId && (
                       <Button
                         variant="ghost"
@@ -359,6 +500,123 @@ export function PipelineView({
             onChange={(e) => setLossReason(e.target.value)}
           />
         </Field>
+      </Modal>
+
+      <Modal
+        open={Boolean(threadDeal)}
+        title={
+          threadDeal
+            ? `${dict.pipeline.integrationThread} · ${threadDeal.title}`
+            : dict.pipeline.integrationThread
+        }
+        onClose={() => setThreadDeal(null)}
+        footer={
+          <Button variant="secondary" onClick={() => setThreadDeal(null)}>
+            {dict.common.close}
+          </Button>
+        }
+      >
+        {threadLoading ? (
+          <div style={{ color: "var(--ink-muted)" }}>{dict.common.loading}</div>
+        ) : threadPubs.length === 0 && threadCbs.length === 0 ? (
+          <div style={{ color: "var(--ink-muted)", fontSize: 13 }}>
+            {dict.pipeline.integrationEmptyThread}
+          </div>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            {threadPubs.map((pub) => (
+              <div
+                key={pub.id}
+                style={{
+                  padding: 10,
+                  borderRadius: 6,
+                  border: "1px solid var(--border)",
+                  background: "var(--surface-subtle)",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 6,
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: 8,
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <strong className="mono">{pub.eventType}</strong>
+                  <span
+                    className={`badge${pub.status === "published" ? " badge-ok" : pub.status === "failed" ? " badge-danger" : pub.status === "paused" ? " badge-warn" : ""}`}
+                  >
+                    {pub.status === "published"
+                      ? dict.integrations.statusPublished
+                      : pub.status === "failed"
+                        ? dict.integrations.statusFailed
+                        : pub.status === "paused"
+                          ? dict.integrations.statusPausedPub
+                          : dict.integrations.statusQueued}
+                  </span>
+                </div>
+                <div style={{ fontSize: 12, color: "var(--ink-muted)" }}>
+                  {pub.environment === "sandbox"
+                    ? dict.integrations.envSandbox
+                    : dict.integrations.envProduction}{" "}
+                  · {dict.integrations.colAttempts}: {pub.attempts} ·{" "}
+                  <span className="num">{formatDateTime(pub.createdAt, locale)}</span>
+                </div>
+                {pub.lastError && (
+                  <div style={{ fontSize: 12, color: "var(--danger)" }}>{pub.lastError}</div>
+                )}
+                {isAdmin && (pub.status === "failed" || pub.status === "paused") && (
+                  <div>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={resendingPubId === pub.id}
+                      onClick={() => void handleResendDealPub(pub.id)}
+                    >
+                      <RefreshCw size={12} />
+                      <span>{dict.integrations.resend}</span>
+                    </Button>
+                  </div>
+                )}
+              </div>
+            ))}
+            {threadCbs.map((cb) => (
+              <div
+                key={cb.id}
+                style={{
+                  padding: 10,
+                  borderRadius: 6,
+                  border: "1px solid var(--border)",
+                  background: "var(--surface)",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 4,
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: 8,
+                  }}
+                >
+                  <strong className="mono">{cb.eventType}</strong>
+                  <span className="num" style={{ fontSize: 12, color: "var(--ink-muted)" }}>
+                    {formatDateTime(cb.receivedAt, locale)}
+                  </span>
+                </div>
+                {cb.summary && (
+                  <div style={{ fontSize: 12, color: "var(--ink-muted)" }}>{cb.summary}</div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
       </Modal>
     </div>
   );
