@@ -46,6 +46,20 @@ export interface Dictionary {
     metricConversion: string;
     metricDeals: string;
     footerNote: string;
+    marquee: { items: string[] };
+    how: {
+      kicker: string;
+      title: string;
+      subtitle: string;
+      steps: Array<{ title: string; body: string }>;
+    };
+    bento: {
+      kicker: string;
+      title: string;
+      subtitle: string;
+      items: Array<{ title: string; body: string }>;
+    };
+    finalCta: { kicker: string; title: string; body: string; cta: string };
     sample: {
       assigned: string;
       won: string;
@@ -142,6 +156,7 @@ export interface Dictionary {
     department: string;
     assignee: string;
     unassigned: string;
+    slaOnTrack: string;
   };
   onboarding: {
     title: string;
@@ -177,6 +192,9 @@ export interface Dictionary {
     integrationToastFailed: string;
     integrationToastPaused: string;
     integrationEmptyThread: string;
+    summaryOpenDeals: string;
+    summaryOpenValue: string;
+    summaryWonValue: string;
   };
   contacts: {
     title: string;
@@ -220,6 +238,7 @@ export interface Dictionary {
     slaMet: string;
     slaBreached: string;
     minutes: string;
+    resolvedCount: string;
     noPermission: string;
   };
   team: {
@@ -413,6 +432,82 @@ export const dictionaries: Record<Locale, Dictionary> = {
       metricConversion: "Conversão do funil",
       metricDeals: "Negócios fechados",
       footerNote: "Ostiva CRM Omnichannel — operação multiempresa com dados isolados.",
+      marquee: {
+        items: [
+          "Roteamento por departamento",
+          "Round-robin e menor carga",
+          "SLA de 1ª resposta",
+          "Pipeline ligado à conversa",
+          "Tarefas vinculadas",
+          "Relatórios em CSV e JSON",
+          "Webhooks assinados",
+        ],
+      },
+      how: {
+        kicker: "COMO FUNCIONA",
+        title: "Do primeiro contato ao negócio fechado",
+        subtitle:
+          "Três passos sem trocar de ferramenta: o caminho de toda conversa dentro da Ostiva.",
+        steps: [
+          {
+            title: "Chega pelo canal",
+            body: "WhatsApp, Instagram, Messenger e chat web entram no inbox único com webhook assinado e contato unificado.",
+          },
+          {
+            title: "Roteia por departamento e capacidade",
+            body: "Round-robin ou menor carga distribui entre atendentes, respeitando capacidade individual e SLA de 1ª resposta.",
+          },
+          {
+            title: "Vira negócio no pipeline com SLA medido",
+            body: "A conversa vira negócio com valor e probabilidade, e os relatórios mostram SLA cumprido e taxa de conversão.",
+          },
+        ],
+      },
+      bento: {
+        kicker: "RECURSOS",
+        title: "Tudo que a operação precisa em um só lugar",
+        subtitle: "Recursos que já rodam no produto, do inbox ao relatório.",
+        items: [
+          {
+            title: "Inbox único",
+            body: "WhatsApp, Instagram, Messenger e chat web em uma fila só, com histórico completo por contato.",
+          },
+          {
+            title: "Roteamento por departamento",
+            body: "Cada conversa chega ao time certo, com transferência e motivo registrados.",
+          },
+          {
+            title: "Distribuição por capacidade",
+            body: "Round-robin ou menor carga, com limite de conversas simultâneas por atendente.",
+          },
+          {
+            title: "SLA de 1ª resposta",
+            body: "Prazo configurado por departamento e acompanhamento do cumprimento.",
+          },
+          {
+            title: "Pipeline ligado à conversa",
+            body: "Negócios com valor, probabilidade e o fio da conversa que originou cada etapa.",
+          },
+          {
+            title: "Tarefas vinculadas",
+            body: "Follow-up com prazo, responsável e retorno direto à conversa de origem.",
+          },
+          {
+            title: "Relatórios CSV e JSON",
+            body: "SLA por canal, conversão por departamento e exportação em um clique.",
+          },
+          {
+            title: "Webhooks assinados",
+            body: "Verificação Meta, callback com segredo whsec_ e reenvio controlado.",
+          },
+        ],
+      },
+      finalCta: {
+        kicker: "COMECE AGORA",
+        title: "Abra o espaço da empresa e veja o roteamento funcionando",
+        body: "Primeiro canal conectado, primeiro departamento montado e a primeira conversa chegando com o SLA no relógio.",
+        cta: "Criar espaço da empresa",
+      },
       sample: {
         assigned: "Atribuído",
         won: "Ganho",
@@ -514,6 +609,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       department: "Departamento",
       assignee: "Atendente",
       unassigned: "Sem atendente",
+      slaOnTrack: "SLA no prazo",
     },
     onboarding: {
       title: "Primeiros passos da operação",
@@ -551,6 +647,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
       integrationToastPaused:
         "Negócio ganho. Publicação registrada como pausada; será enviada ao retomar a integração.",
       integrationEmptyThread: "Nenhuma publicação ou retorno registrado para este negócio.",
+      summaryOpenDeals: "Negócios abertos",
+      summaryOpenValue: "Valor em aberto",
+      summaryWonValue: "Valor ganho",
     },
     contacts: {
       title: "Contatos unificados",
@@ -594,6 +693,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       slaMet: "SLA cumprido",
       slaBreached: "SLA estourado",
       minutes: "min",
+      resolvedCount: "Resolvidas",
       noPermission: "Relatórios disponíveis para perfis supervisor e administrador.",
     },
     team: {
@@ -801,6 +901,82 @@ export const dictionaries: Record<Locale, Dictionary> = {
       metricConversion: "Pipeline conversion",
       metricDeals: "Closed won deals",
       footerNote: "Ostiva Omnichannel CRM — isolated multi-tenant workspace.",
+      marquee: {
+        items: [
+          "Department routing",
+          "Round-robin and least load",
+          "First response SLA",
+          "Pipeline tied to the conversation",
+          "Linked tasks",
+          "CSV and JSON reports",
+          "Signed webhooks",
+        ],
+      },
+      how: {
+        kicker: "HOW IT WORKS",
+        title: "From first contact to closed deal",
+        subtitle:
+          "Three steps without switching tools: the path of every conversation inside Ostiva.",
+        steps: [
+          {
+            title: "It arrives through the channel",
+            body: "WhatsApp, Instagram, Messenger and web chat enter the unified inbox with a signed webhook and a unified contact.",
+          },
+          {
+            title: "Routed by department and capacity",
+            body: "Round-robin or least load distributes among agents, respecting individual capacity and the first response SLA.",
+          },
+          {
+            title: "It becomes a pipeline deal with measured SLA",
+            body: "The conversation becomes a deal with value and probability, and reports show SLA compliance and conversion rate.",
+          },
+        ],
+      },
+      bento: {
+        kicker: "FEATURES",
+        title: "Everything the operation needs in one place",
+        subtitle: "Features that already run in the product, from inbox to report.",
+        items: [
+          {
+            title: "Unified inbox",
+            body: "WhatsApp, Instagram, Messenger and web chat in a single queue, with full history per contact.",
+          },
+          {
+            title: "Department routing",
+            body: "Every conversation reaches the right team, with transfers and reasons on record.",
+          },
+          {
+            title: "Capacity-based assignment",
+            body: "Round-robin or least load, with a simultaneous conversation limit per agent.",
+          },
+          {
+            title: "First response SLA",
+            body: "Deadlines set per department with compliance tracking.",
+          },
+          {
+            title: "Pipeline tied to the conversation",
+            body: "Deals with value, probability and the thread that started each stage.",
+          },
+          {
+            title: "Linked tasks",
+            body: "Follow-ups with due date, assignee and a direct return to the source conversation.",
+          },
+          {
+            title: "CSV and JSON reports",
+            body: "SLA per channel, conversion per department and one-click export.",
+          },
+          {
+            title: "Signed webhooks",
+            body: "Meta verification, callbacks with whsec_ secret and controlled resend.",
+          },
+        ],
+      },
+      finalCta: {
+        kicker: "GET STARTED",
+        title: "Open the company workspace and watch routing work",
+        body: "First channel connected, first department set up and the first conversation arriving with the SLA clock running.",
+        cta: "Create company workspace",
+      },
       sample: {
         assigned: "Assigned",
         won: "Won",
@@ -902,6 +1078,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       department: "Department",
       assignee: "Agent",
       unassigned: "Unassigned",
+      slaOnTrack: "SLA on track",
     },
     onboarding: {
       title: "Workspace checklist",
@@ -939,6 +1116,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
       integrationToastPaused:
         "Deal won. Publication recorded as paused; it will be sent once the integration resumes.",
       integrationEmptyThread: "No publications or callbacks recorded for this deal.",
+      summaryOpenDeals: "Open deals",
+      summaryOpenValue: "Open value",
+      summaryWonValue: "Won value",
     },
     contacts: {
       title: "Unified contacts",
@@ -982,6 +1162,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       slaMet: "SLA met",
       slaBreached: "SLA breached",
       minutes: "min",
+      resolvedCount: "Resolved",
       noPermission: "Reports are available to supervisor and administrator roles.",
     },
     team: {
@@ -1187,6 +1368,82 @@ export const dictionaries: Record<Locale, Dictionary> = {
       metricConversion: "Conversión del embudo",
       metricDeals: "Negocios ganados",
       footerNote: "Ostiva CRM Omnicanal — operación multiempresa con datos aislados.",
+      marquee: {
+        items: [
+          "Enrutamiento por departamento",
+          "Round-robin y menor carga",
+          "SLA de primera respuesta",
+          "Embudo vinculado a la conversación",
+          "Tareas vinculadas",
+          "Informes en CSV y JSON",
+          "Webhooks firmados",
+        ],
+      },
+      how: {
+        kicker: "CÓMO FUNCIONA",
+        title: "Del primer contacto al negocio cerrado",
+        subtitle:
+          "Tres pasos sin cambiar de herramienta: el camino de cada conversación dentro de Ostiva.",
+        steps: [
+          {
+            title: "Llega por el canal",
+            body: "WhatsApp, Instagram, Messenger y chat web entran en la bandeja única con webhook firmado y contacto unificado.",
+          },
+          {
+            title: "Se enruta por departamento y capacidad",
+            body: "Round-robin o menor carga distribuye entre agentes, respetando la capacidad individual y el SLA de primera respuesta.",
+          },
+          {
+            title: "Se convierte en negocio en el embudo con SLA medido",
+            body: "La conversación se convierte en negocio con valor y probabilidad, y los informes muestran SLA cumplido y tasa de conversión.",
+          },
+        ],
+      },
+      bento: {
+        kicker: "FUNCIONES",
+        title: "Todo lo que la operación necesita en un solo lugar",
+        subtitle: "Funciones que ya funcionan en el producto, de la bandeja al informe.",
+        items: [
+          {
+            title: "Bandeja única",
+            body: "WhatsApp, Instagram, Messenger y chat web en una sola cola, con historial completo por contacto.",
+          },
+          {
+            title: "Enrutamiento por departamento",
+            body: "Cada conversación llega al equipo correcto, con transferencias y motivos registrados.",
+          },
+          {
+            title: "Distribución por capacidad",
+            body: "Round-robin o menor carga, con límite de conversaciones simultáneas por agente.",
+          },
+          {
+            title: "SLA de primera respuesta",
+            body: "Plazos configurados por departamento con seguimiento de cumplimiento.",
+          },
+          {
+            title: "Embudo vinculado a la conversación",
+            body: "Negocios con valor, probabilidad y el hilo que originó cada etapa.",
+          },
+          {
+            title: "Tareas vinculadas",
+            body: "Seguimiento con plazo, responsable y regreso directo a la conversación de origen.",
+          },
+          {
+            title: "Informes CSV y JSON",
+            body: "SLA por canal, conversión por departamento y exportación en un clic.",
+          },
+          {
+            title: "Webhooks firmados",
+            body: "Verificación Meta, callbacks con secreto whsec_ y reenvío controlado.",
+          },
+        ],
+      },
+      finalCta: {
+        kicker: "EMPIECE AHORA",
+        title: "Abra el espacio de la empresa y vea el enrutamiento funcionar",
+        body: "Primer canal conectado, primer departamento armado y la primera conversación llegando con el reloj de SLA en marcha.",
+        cta: "Crear espacio de empresa",
+      },
       sample: {
         assigned: "Asignado",
         won: "Ganado",
@@ -1288,6 +1545,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       department: "Departamento",
       assignee: "Agente",
       unassigned: "Sin agente",
+      slaOnTrack: "SLA en plazo",
     },
     onboarding: {
       title: "Primeros pasos de la operación",
@@ -1325,6 +1583,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
       integrationToastPaused:
         "Negocio ganado. Publicación registrada como pausada; se enviará al reanudar la integración.",
       integrationEmptyThread: "Sin publicaciones ni retornos registrados para este negocio.",
+      summaryOpenDeals: "Negocios abiertos",
+      summaryOpenValue: "Valor en abierto",
+      summaryWonValue: "Valor ganado",
     },
     contacts: {
       title: "Contactos unificados",
@@ -1368,6 +1629,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       slaMet: "SLA cumplido",
       slaBreached: "SLA vencido",
       minutes: "min",
+      resolvedCount: "Resueltas",
       noPermission: "Informes disponibles para perfiles supervisor y administrador.",
     },
     team: {

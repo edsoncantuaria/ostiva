@@ -745,3 +745,24 @@ export function Tabs({
     </div>
   );
 }
+
+/** Barra fina de progresso: preenche via transform: scaleX ao montar. */
+export function FillBar({
+  fraction,
+  tone = "primary",
+}: {
+  fraction: number;
+  tone?: "primary" | "ok" | "warn" | "danger";
+}) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => setOn(true));
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  const clamped = Math.min(1, Math.max(0, fraction));
+  return (
+    <span className={`fillbar${tone === "primary" ? "" : ` fillbar--${tone}`}`} aria-hidden="true">
+      <span className="fillbar-fill" style={{ transform: `scaleX(${on ? clamped : 0})` }} />
+    </span>
+  );
+}

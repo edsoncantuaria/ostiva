@@ -101,6 +101,46 @@ export function StatusBadge({ status, dict }: { status: string; dict: Dictionary
   );
 }
 
+/**
+ * SLA discreto: cumprido (respondido dentro do prazo), estourado
+ * (vencido sem resposta ou respondido tarde) ou no prazo.
+ */
+export function SlaBadge({
+  conv,
+  dict,
+}: {
+  conv: Pick<Conversation, "slaDueAt" | "firstResponseAt">;
+  dict: Dictionary;
+}) {
+  if (!conv.slaDueAt) return null;
+  const dueAt = new Date(conv.slaDueAt).getTime();
+  if (Number.isNaN(dueAt)) return null;
+  const respondedAt = conv.firstResponseAt ? new Date(conv.firstResponseAt).getTime() : null;
+  let tone: "ok" | "warn" | "danger";
+  let label: string;
+  if (respondedAt !== null && !Number.isNaN(respondedAt)) {
+    if (respondedAt <= dueAt) {
+      tone = "ok";
+      label = dict.reports.slaMet;
+    } else {
+      tone = "danger";
+      label = dict.reports.slaBreached;
+    }
+  } else if (Date.now() > dueAt) {
+    tone = "danger";
+    label = dict.reports.slaBreached;
+  } else {
+    tone = "warn";
+    label = dict.inbox.slaOnTrack;
+  }
+  return (
+    <span className={`badge badge-${tone}`}>
+      <Clock size={12} />
+      <span>{label}</span>
+    </span>
+  );
+}
+
 export function InboxView({
   locale,
   dict,
@@ -440,13 +480,13 @@ export function InboxView({
                 searchable
                 value={channelFilter}
                 onChange={setChannelFilter}
-                placeholder={dict.inbox.channelFilter}
+                placeholder={`${dict.inbox.channelFilter}: ${dict.common.all}`}
                 options={[
-                  { value: "", label: dict.common.all },
+                  { value: "", label: `${dict.inbox.channelFilter}: ${dict.common.all}` },
                   { value: "whatsapp", label: "WhatsApp" },
                   { value: "instagram", label: "Instagram" },
                   { value: "messenger", label: "Messenger" },
-                  { value: "webchat", label: "Chat web" },
+                  { value: "webchat", label: dict.landing.sample.webchat },
                 ]}
               />
               <CustomSelect
@@ -454,9 +494,9 @@ export function InboxView({
                 searchable
                 value={deptFilter}
                 onChange={setDeptFilter}
-                placeholder={dict.inbox.departmentFilter}
+                placeholder={`${dict.inbox.departmentFilter}: ${dict.common.all}`}
                 options={[
-                  { value: "", label: dict.common.all },
+                  { value: "", label: `${dict.inbox.departmentFilter}: ${dict.common.all}` },
                   ...departments.map((d) => ({ value: d.id, label: d.name })),
                 ]}
               />
@@ -464,9 +504,9 @@ export function InboxView({
                 size="sm"
                 value={statusFilter}
                 onChange={setStatusFilter}
-                placeholder={dict.inbox.statusFilter}
+                placeholder={`${dict.inbox.statusFilter}: ${dict.common.all}`}
                 options={[
-                  { value: "", label: dict.common.all },
+                  { value: "", label: `${dict.inbox.statusFilter}: ${dict.common.all}` },
                   { value: "open", label: dict.common.open },
                   { value: "pending", label: dict.common.pending },
                   { value: "resolved", label: dict.common.resolved },
@@ -557,6 +597,7 @@ export function InboxView({
                       <span className="badge badge-neutral">{conv.departmentName}</span>
                     )}
                     <StatusBadge status={conv.status} dict={dict} />
+                    <SlaBadge conv={conv} dict={dict} />
                   </div>
                 </button>
               ))
@@ -602,6 +643,7 @@ export function InboxView({
                       style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}
                     >
                       <ChannelBadge type={detail.conversation.channelType} />
+                      <SlaBadge conv={detail.conversation} dict={dict} />
                       <span style={{ fontSize: 12, color: "var(--ink-muted)" }}>
                         {detail.conversation.departmentName || "—"} ·{" "}
                         {detail.conversation.assignedUserName || dict.inbox.unassigned}

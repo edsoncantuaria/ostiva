@@ -686,6 +686,8 @@ textarea {
   min-height: 100vh;
   background: var(--bg);
   color: var(--ink);
+  /* Laranja da marca clareado para contraste sobre ardósia. */
+  --primary-on-dark: #e8874f;
 }
 
 .landing-nav {
@@ -696,6 +698,29 @@ textarea {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+}
+
+/* Fundo + blur entram por opacidade (sem animar background-color). */
+.landing-nav::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgba(238, 240, 242, 0.86);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 6px 22px rgba(24, 33, 38, 0.08);
+  opacity: 0;
+  transition: opacity 220ms ease;
+  pointer-events: none;
+}
+
+.landing-nav--scrolled::before {
+  opacity: 1;
 }
 
 .landing-brand {
@@ -722,6 +747,126 @@ textarea {
   /* minmax(0, 1fr): impede que min-content de filhos estoure a trilha (grid blowout) */
   grid-template-columns: minmax(0, 1fr);
   gap: 28px;
+  position: relative;
+  overflow: hidden;
+  padding: 10px 0 6px;
+}
+
+/* Camadas de fundo: grade técnica + spotlight em camadas (varáveis --mx/--my/--px/--py). */
+.landing-hero-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.landing-hero-copy,
+.landing-hero .routing-board {
+  position: relative;
+  z-index: 1;
+}
+
+.hero-grid-layer {
+  position: absolute;
+  inset: -12%;
+  background-image:
+    linear-gradient(rgba(31, 42, 51, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(31, 42, 51, 0.055) 1px, transparent 1px);
+  background-size: 44px 44px;
+  -webkit-mask-image: radial-gradient(ellipse 92% 82% at 50% 18%, #000 28%, transparent 76%);
+  mask-image: radial-gradient(ellipse 92% 82% at 50% 18%, #000 28%, transparent 76%);
+  transform: translate3d(calc(var(--px, 0) * 9px), calc(var(--py, 0) * 7px), 0);
+  transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hero-grid-layer--dark {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+}
+
+.hero-spot {
+  position: absolute;
+  inset: -12%;
+  transition: transform 800ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hero-spot--glow {
+  background:
+    radial-gradient(480px circle at 84% 8%, rgba(194, 78, 18, 0.12), transparent 62%),
+    radial-gradient(420px circle at 6% 88%, rgba(70, 97, 122, 0.1), transparent 64%);
+  transform: translate3d(calc(var(--px, 0) * 24px), calc(var(--py, 0) * 16px), 0);
+}
+
+.hero-spot--cursor {
+  background:
+    radial-gradient(
+      620px circle at var(--mx, 72%) var(--my, 18%),
+      rgba(194, 78, 18, 0.13),
+      transparent 62%
+    ),
+    radial-gradient(
+      380px circle at calc(100% - var(--mx, 72%)) calc(100% - var(--my, 18%)),
+      rgba(70, 97, 122, 0.09),
+      transparent 66%
+    );
+}
+
+/* Revelação do título em linhas. */
+.landing-h1-line {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.1em;
+  margin-bottom: -0.1em;
+}
+
+.landing-h1-line-inner {
+  display: block;
+  animation: heroLineUp 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes heroLineUp {
+  from {
+    opacity: 0;
+    transform: translateY(108%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Micro-interações de CTA: seta deslizando + brilho passando (só transform). */
+.landing-cta-arrow {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn:hover .landing-cta-arrow,
+.btn:focus-visible .landing-cta-arrow {
+  transform: translateX(3px);
+}
+
+.btn-shine {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-shine::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 34%;
+  background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.38), transparent);
+  transform: translateX(-140%) skewX(-14deg);
+  pointer-events: none;
+}
+
+.btn-shine:hover::after,
+.btn-shine:focus-visible::after {
+  transform: translateX(440%) skewX(-14deg);
+  transition: transform 720ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .landing-hero-copy {
@@ -741,8 +886,8 @@ textarea {
 }
 
 .landing-h1 {
-  font-size: clamp(30px, 4.4vw, 48px);
-  line-height: 1.08;
+  font-size: clamp(32px, 5vw, 56px);
+  line-height: 1.06;
   font-weight: 600;
 }
 
@@ -787,6 +932,66 @@ textarea {
   grid-template-columns: 1.15fr 0.7fr 1.15fr;
   gap: 20px;
   align-items: center;
+  position: relative;
+}
+
+/* Fios SVG: canais → núcleo → departamentos. */
+.routing-wires {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.routing-col,
+.route-node {
+  position: relative;
+  z-index: 1;
+}
+
+.wire-base {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 1.2;
+  opacity: 0.55;
+}
+
+.wire-hot {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 1.8;
+  opacity: 0;
+  transition: opacity 320ms ease;
+}
+
+.wire--active .wire-hot {
+  opacity: 0.85;
+}
+
+/* Pulso viajando pela rota ativa: dash deslocado via stroke-dashoffset. */
+.wire-pulse {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-dasharray: 6 44;
+  opacity: 0;
+}
+
+.wire-pulse--on {
+  opacity: 0.95;
+  animation: wirePulse 1.4s linear infinite;
+}
+
+@keyframes wirePulse {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 
 .routing-col {
@@ -853,6 +1058,39 @@ textarea {
   color: var(--rail-text);
 }
 
+/* Halo pulsante do núcleo (transform + opacity). */
+.route-node-halo {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  width: 130px;
+  height: 130px;
+  margin-left: -65px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(194, 78, 18, 0.5) 0%, rgba(194, 78, 18, 0) 68%);
+  animation: haloPulse 2.6s ease-out infinite;
+  pointer-events: none;
+}
+
+.route-node > *:not(.route-node-halo) {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes haloPulse {
+  0% {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.3);
+    opacity: 0;
+  }
+}
+
 @keyframes settleIn {
   from {
     opacity: 0;
@@ -903,6 +1141,51 @@ textarea {
   .rail {
     transition: none !important;
   }
+
+  /* Landing: tudo estático e visível, nada preso em opacity: 0. */
+  .landing-h1-line-inner {
+    animation: none !important;
+  }
+  [data-reveal],
+  [data-reveal] .reveal-item {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .hero-grid-layer,
+  .hero-spot,
+  .bento-card,
+  .how-step,
+  .how-progress-fill,
+  .wire-hot,
+  .landing-nav::before,
+  .fillbar-fill,
+  .deal-prob-fill {
+    transition: none !important;
+  }
+  .route-node-halo {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+  .wire-pulse {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+  .metric-ring-val {
+    stroke-dashoffset: var(--ring-target, 0) !important;
+    transition: none !important;
+  }
+  .reveal-fill {
+    transform: scaleX(var(--fill, 1)) !important;
+  }
+  .landing-marquee-track {
+    animation: none !important;
+    flex-wrap: wrap;
+    width: auto;
+  }
+  .landing-marquee-group[aria-hidden="true"] {
+    display: none;
+  }
 }
 
 .landing-split {
@@ -949,6 +1232,497 @@ textarea {
   font-size: 24px;
   font-weight: 600;
   margin-top: 4px;
+}
+
+/* Pipeline de exemplo: etapa ativa + elevação/tilt no hover. */
+.sample-stage {
+  position: relative;
+}
+
+.sample-stage .deal-card {
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sample-stage .deal-card:hover {
+  transform: translateY(-3px) rotate(-0.4deg);
+}
+
+.sample-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-control);
+  opacity: 0;
+  transition: opacity 260ms ease;
+  pointer-events: none;
+}
+
+.sample-stage--active::after {
+  opacity: 1;
+}
+
+.sample-stage--active .routing-col-title {
+  color: var(--primary);
+}
+
+/* Marquee infinito (pausa no hover). */
+.landing-marquee {
+  overflow: hidden;
+  background: var(--rail-bg);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-card);
+  padding: 12px 0;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+}
+
+.landing-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marqueeMove 38s linear infinite;
+}
+
+.landing-marquee:hover .landing-marquee-track {
+  animation-play-state: paused;
+}
+
+.landing-marquee-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-right: 10px;
+}
+
+.marquee-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.marquee-chip svg {
+  color: var(--primary-on-dark);
+  flex-shrink: 0;
+}
+
+@keyframes marqueeMove {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Seções com kicker + título. */
+.landing-kicker {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--primary);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.landing-kicker--dark {
+  color: var(--primary-on-dark);
+}
+
+.landing-section-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 640px;
+}
+
+.landing-section-head h2 {
+  font-size: clamp(22px, 3vw, 30px);
+}
+
+.landing-section-head p {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 15px;
+}
+
+/* Como funciona: 3 passos interativos com losango (marca) e progresso. */
+.how-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.how-step {
+  position: relative;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  cursor: pointer;
+  color: var(--ink);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.how-step:hover {
+  transform: translateY(-3px);
+}
+
+.how-step::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--primary);
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 220ms ease;
+  pointer-events: none;
+}
+
+.how-step--active::after {
+  opacity: 1;
+}
+
+.how-step-num {
+  width: 34px;
+  height: 34px;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.how-step-num::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  background: var(--rail-bg);
+  border-radius: 6px;
+  transform: rotate(45deg);
+  transition: opacity 200ms ease;
+}
+
+.how-step--active .how-step-num::before {
+  background: var(--primary);
+}
+
+.how-step-num span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 14px;
+  font-family: var(--font-display);
+}
+
+.how-step strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 15px;
+  font-family: var(--font-display);
+}
+
+.how-step strong svg {
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+.how-step-body {
+  font-size: 13px;
+  color: var(--ink-muted);
+  line-height: 1.5;
+}
+
+.how-progress {
+  height: 4px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 14px;
+}
+
+.how-progress-fill {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+  transform-origin: left center;
+  transition: transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Bento interativo com spotlight de cursor por card. */
+.bento-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.bento-card {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bento-card:hover {
+  transform: translateY(-3px);
+}
+
+.bento-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    240px circle at var(--bx, 50%) var(--by, 50%),
+    rgba(194, 78, 18, 0.1),
+    transparent 65%
+  );
+  opacity: 0;
+  transition: opacity 240ms ease;
+  pointer-events: none;
+}
+
+.bento-card:hover::before {
+  opacity: 1;
+}
+
+.bento-card--wide {
+  grid-column: span 2;
+}
+
+.bento-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-control);
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.bento-card strong {
+  font-family: var(--font-display);
+  font-size: 15px;
+}
+
+.bento-card p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-muted);
+  line-height: 1.5;
+}
+
+/* Scroll reveal: conteúdo nunca fica preso em opacity 0 (reduce força visível). */
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 620ms ease,
+    transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-reveal].is-revealed {
+  opacity: 1;
+  transform: none;
+}
+
+[data-reveal] .reveal-item {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 540ms ease,
+    transform 540ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-reveal].is-revealed .reveal-item {
+  opacity: 1;
+  transform: none;
+}
+
+[data-reveal].is-revealed .reveal-item:nth-child(2) {
+  transition-delay: 70ms;
+}
+[data-reveal].is-revealed .reveal-item:nth-child(3) {
+  transition-delay: 140ms;
+}
+[data-reveal].is-revealed .reveal-item:nth-child(4) {
+  transition-delay: 210ms;
+}
+[data-reveal].is-revealed .reveal-item:nth-child(5) {
+  transition-delay: 280ms;
+}
+[data-reveal].is-revealed .reveal-item:nth-child(6) {
+  transition-delay: 350ms;
+}
+[data-reveal].is-revealed .reveal-item:nth-child(7) {
+  transition-delay: 420ms;
+}
+[data-reveal].is-revealed .reveal-item:nth-child(8) {
+  transition-delay: 490ms;
+}
+
+/* Barras finas (pipeline, métricas e app). */
+.fillbar {
+  display: block;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.fillbar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--primary);
+  transform-origin: left center;
+  transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fillbar--ok {
+  background: var(--ok-soft);
+}
+
+.fillbar--ok .fillbar-fill {
+  background: var(--ok);
+}
+
+.fillbar--warn .fillbar-fill {
+  background: var(--warn);
+}
+
+.fillbar--danger .fillbar-fill {
+  background: var(--danger);
+}
+
+/* Espaço da barra dentro dos cards de KPI do app. */
+.card > .fillbar {
+  margin-top: 10px;
+}
+
+/* Barras que desenham ao revelar a seção (scaleX via --fill). */
+.reveal-fill {
+  transform: scaleX(0);
+  transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1) 150ms;
+}
+
+.is-revealed .reveal-fill {
+  transform: scaleX(var(--fill, 1));
+}
+
+/* Anel de SLA desenhando ao revelar (stroke-dashoffset). */
+.metric-ring {
+  width: 32px;
+  height: 32px;
+  transform: rotate(-90deg);
+  flex-shrink: 0;
+}
+
+.metric-ring-track,
+.metric-ring-val {
+  fill: none;
+  stroke-width: 4;
+}
+
+.metric-ring-track {
+  stroke: var(--border);
+}
+
+.metric-ring-val {
+  stroke: var(--ok);
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  transition: stroke-dashoffset 1200ms cubic-bezier(0.22, 1, 0.36, 1) 200ms;
+}
+
+.is-revealed .metric-ring-val {
+  stroke-dashoffset: var(--ring-target, 0);
+}
+
+/* Faixa final em ardósia antes do rodapé. */
+.landing-final {
+  background: var(--rail-bg);
+  color: #ffffff;
+  position: relative;
+  overflow: hidden;
+}
+
+.landing-final-inner {
+  max-width: 1220px;
+  margin: 0 auto;
+  padding: 56px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  position: relative;
+  z-index: 1;
+}
+
+.landing-final-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.landing-final h2 {
+  color: #ffffff;
+  font-size: clamp(24px, 3.2vw, 34px);
+  max-width: 660px;
+}
+
+.landing-final p {
+  margin: 0;
+  color: var(--rail-text);
+  max-width: 560px;
+  font-size: 15px;
+}
+
+.landing-final .btn-primary {
+  height: 42px;
+  padding: 0 20px;
+  font-size: 15px;
+  margin-top: 6px;
+}
+
+.landing-footer {
+  background: var(--bg);
+}
+
+.landing-footer-inner {
+  max-width: 1220px;
+  margin: 0 auto;
+  padding: 18px 24px 26px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  color: var(--ink-muted);
+  font-size: 13px;
 }
 
 /* App Shell */
@@ -1198,6 +1972,12 @@ textarea {
   gap: 6px;
 }
 
+/* Itens do grid podem encolher abaixo do min-content (gatilho com ellipsis),
+   senão o texto longo do filtro empurra a trilha e invade o painel ao lado. */
+.inbox-filter-row > * {
+  min-width: 0;
+}
+
 .inbox-chips {
   display: flex;
   flex-wrap: wrap;
@@ -1351,6 +2131,36 @@ textarea {
   gap: 6px;
 }
 
+/* Resumo compacto do pipeline (abertos, valor em aberto, valor ganho). */
+.pipeline-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 32px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 12px 16px;
+}
+
+.pipeline-summary-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pipeline-summary-label {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.pipeline-summary-value {
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: normal;
+  font-size: 18px;
+  font-weight: 600;
+}
+
 /* Data tables */
 .table-wrap {
   width: 100%;
@@ -1396,6 +2206,19 @@ textarea {
   .landing-split,
   .sample-pipeline {
     grid-template-columns: 1fr;
+  }
+
+  /* Fios SVG só fazem sentido no layout de 3 colunas. */
+  .routing-wires {
+    display: none;
+  }
+
+  .how-steps {
+    grid-template-columns: 1fr;
+  }
+
+  .bento-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .inbox-layout,
@@ -1468,6 +2291,22 @@ textarea {
 
   .landing-main {
     padding: 14px 14px 48px;
+  }
+
+  .bento-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bento-card--wide {
+    grid-column: auto;
+  }
+
+  .landing-final-inner {
+    padding: 44px 14px;
+  }
+
+  .landing-footer-inner {
+    padding: 16px 14px 22px;
   }
 
   .inbox-list-pane--mobile-hidden {

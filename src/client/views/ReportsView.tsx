@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { Download, FileJson } from "lucide-react";
 import type { Locale, ReportSummary, User } from "@shared/types";
 import { apiFetch, ApiError } from "../api";
-import { formatCurrency, type Dictionary } from "../i18n";
-import { Button } from "../components/ui";
+import { formatCurrency, formatMinutes, formatPercent, type Dictionary } from "../i18n";
+import { Button, FillBar } from "../components/ui";
 import { ChannelBadge } from "./InboxView";
 
 export function ReportsView({
@@ -87,7 +87,10 @@ export function ReportsView({
           <div style={{ fontSize: 12, color: "var(--ink-muted)" }}>
             {dict.reports.conversionRate}
           </div>
-          <div className="metric-val">{summary.pipeline.conversionRate}%</div>
+          <div className="metric-val">
+            {formatPercent(summary.pipeline.conversionRate, locale, 1)}
+          </div>
+          <FillBar fraction={summary.pipeline.conversionRate / 100} />
         </div>
         <div className="card">
           <div style={{ fontSize: 12, color: "var(--ink-muted)" }}>{dict.reports.wonValue}</div>
@@ -98,7 +101,7 @@ export function ReportsView({
             {dict.reports.avgFirstResponse}
           </div>
           <div className="metric-val">
-            {summary.service.avgFirstResponseMinutes} {dict.reports.minutes}
+            {formatMinutes(summary.service.avgFirstResponseMinutes, locale)}
           </div>
         </div>
         <div className="card">
@@ -106,8 +109,9 @@ export function ReportsView({
             {dict.reports.slaCompliance}
           </div>
           <div className="metric-val" style={{ color: "var(--ok)" }}>
-            {summary.service.slaRate}%
+            {formatPercent(summary.service.slaRate, locale, 1)}
           </div>
+          <FillBar tone="ok" fraction={summary.service.slaRate / 100} />
         </div>
       </div>
 
@@ -177,14 +181,52 @@ export function ReportsView({
                   <td>{row.departmentName}</td>
                   <td className="num">{row.conversations}</td>
                   <td className="num">{row.slaMet}</td>
-                  <td className="num">
-                    {row.avgFirstResponseMinutes} {dict.reports.minutes}
-                  </td>
+                  <td className="num">{formatMinutes(row.avgFirstResponseMinutes, locale)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+      </div>
+
+      <div className="table-wrap">
+        <div
+          style={{
+            padding: "12px 14px",
+            borderBottom: "1px solid var(--border)",
+            fontWeight: 600,
+          }}
+        >
+          {dict.reports.byAgent}
+        </div>
+        <table className="table">
+          <thead>
+            <tr>
+              <th>{dict.inbox.assignee}</th>
+              <th>{dict.reports.conversations}</th>
+              <th>{dict.reports.resolvedCount}</th>
+              <th>{dict.reports.avgFirstResponse}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {summary.byAgent.length === 0 ? (
+              <tr>
+                <td colSpan={4} style={{ color: "var(--ink-muted)" }}>
+                  —
+                </td>
+              </tr>
+            ) : (
+              summary.byAgent.map((row) => (
+                <tr key={row.userId}>
+                  <td>{row.userName}</td>
+                  <td className="num">{row.conversations}</td>
+                  <td className="num">{row.resolved}</td>
+                  <td className="num">{formatMinutes(row.avgFirstResponseMinutes, locale)}</td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
       </div>
     </div>
   );

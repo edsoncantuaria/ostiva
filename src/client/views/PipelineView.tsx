@@ -21,7 +21,7 @@ import type {
 } from "@shared/types";
 import { apiFetch, ApiError } from "../api";
 import { formatCurrency, formatDateTime, type Dictionary } from "../i18n";
-import { ActionMenu, Button, CustomSelect, Field, Modal } from "../components/ui";
+import { ActionMenu, Button, CustomSelect, Field, FillBar, Modal } from "../components/ui";
 
 export function PipelineView({
   locale,
@@ -63,6 +63,12 @@ export function PipelineView({
   const [threadLoading, setThreadLoading] = useState(false);
   const [resendingPubId, setResendingPubId] = useState<string | null>(null);
   const isAdmin = currentUser.role === "admin";
+
+  const openDeals = deals.filter((d) => d.status === "open");
+  const openValueCents = openDeals.reduce((acc, d) => acc + d.valueCents, 0);
+  const wonValueCents = deals
+    .filter((d) => d.status === "won")
+    .reduce((acc, d) => acc + d.valueCents, 0);
 
   const load = useCallback(async () => {
     const [dRes, cRes] = await Promise.all([
@@ -233,9 +239,26 @@ export function PipelineView({
         </div>
       </div>
 
+      {/* Faixa compacta de resumo acima do quadro */}
+      <div className="pipeline-summary" data-testid="pipeline-summary">
+        <div className="pipeline-summary-item">
+          <span className="pipeline-summary-label">{dict.pipeline.summaryOpenDeals}</span>
+          <span className="pipeline-summary-value">{openDeals.length}</span>
+        </div>
+        <div className="pipeline-summary-item">
+          <span className="pipeline-summary-label">{dict.pipeline.summaryOpenValue}</span>
+          <span className="pipeline-summary-value">{formatCurrency(openValueCents, locale)}</span>
+        </div>
+        <div className="pipeline-summary-item">
+          <span className="pipeline-summary-label">{dict.pipeline.summaryWonValue}</span>
+          <span className="pipeline-summary-value">{formatCurrency(wonValueCents, locale)}</span>
+        </div>
+      </div>
+
       <div className="pipeline-board">
         {stages.map((st) => {
           const stageDeals = deals.filter((d) => d.stageId === st.id);
+          const stageValueCents = stageDeals.reduce((acc, d) => acc + d.valueCents, 0);
           return (
             <div
               key={st.id}
@@ -253,7 +276,7 @@ export function PipelineView({
               >
                 <strong style={{ fontSize: 13 }}>{st.name}</strong>
                 <span className="num" style={{ color: "var(--ink-muted)" }}>
-                  {stageDeals.length}
+                  {stageDeals.length} · {formatCurrency(stageValueCents, locale)}
                 </span>
               </div>
 
@@ -321,6 +344,7 @@ export function PipelineView({
                         </span>
                       )}
                     </div>
+                    <FillBar fraction={deal.probability / 100} />
                     {deal.integrationSummary && deal.integrationSummary.status !== "none" && (
                       <div
                         style={{
